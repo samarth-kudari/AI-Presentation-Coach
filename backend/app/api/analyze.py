@@ -1,0 +1,110 @@
+"""FastAPI route handler for presentation audio/video analysis (POST /api/analyze).
+
+Keeps the route thin: validates the uploaded media file, saves it safely to a
+temporary directory, delegates ML scoring + feature extraction to ``ml_scoring``,
+and returns structured JSON for the React frontend.
+"""
+
+from __future__ import annotations
+
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+
+from app.models.ml_scoring import predict_presentation
+
+router = APIRouter(tags=["analysis"])
+
+ALLOWED_MEDIA_EXTENSIONS = {".mp4", ".webm", ".wav"}
+
+
+class ScoresResponse(BaseModel):
+    """0-100 presentation scores returned to the frontend dashboard."""
+
+    expressiveness: float
+    audience_enjoyment: float
+    clarity_pace: float
+
+
+class WaveformBar(BaseModel):
+    """Single bar in the 60-bar interactive audio waveform visualizer."""
+
+    amplitude: float
+    is_long_pause: bool
+    timestamp: float
+
+
+class FillerWordsSummary(BaseModel):
+    """Total filler-word count plus per-phrase breakdown."""
+
+    total: int
+    breakdown: dict[str, int]
+
+
+class AnalyzeResponse(BaseModel):
+    """Exact JSON payload returned by ``POST /api/analyze``."""
+
+    scores: ScoresResponse
+    waveform_bars: list[WaveformBar] = Field(..., min_length=60, max_length=60)
+    audience_reaction: list[Literal["attentive", "neutral", "distracted"]] = Field(
+        ..., min_length=8, max_length=8
+    )
+    suggestion: str
+    transcript: str
+    wpm: float
+    filler_words: FillerWordsSummary
+    pause_timestamps: list[list[float]]
+
+
+@router.post("/analyze", response_model=AnalyzeResponse)
+async def analyze_presentation(
+    file: UploadFile = File(..., description="Presentation recording (.mp4, .webm, or .wav)"),
+    transcript: str = Form(default="", description="Optional speaker script/transcript"),
+) -> AnalyzeResponse:
+    """Analyze an uploaded ``.mp4``, ``.webm``, or ``.wav`` presentation clip."""
+    filename = file.filename or "recording.wav"
+    suffix = Path(filename).suffix.lower()
+
+    if suffix not in ALLOWED_MEDIA_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unsupported file type '{suffix}'. "
+                f"Please upload one of: {', '.join(sorted(ALLOWED_MEDIA_EXTENSIONS))}."
+            ),
+        )
+
+    # Save uploaded stream into a self-cleaning temp folder so disk stays tidy
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        temp_media_path = Path(tmp_dir) / f"upload{suffix}"
+        with temp_media_path.open("wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        if temp_media_path.stat().st_size == 0:
+            raise HTTPException(status_code=400, detail="Uploaded media file is empty.")
+
+        try:
+            result = predict_presentation(
+                audio_path=temp_media_path,
+                transcript=transcript,
+            )
+        except RuntimeError as exc:
+            # Raised when .mp4/.webm decoding requires ffmpeg/librosa that isn't installed
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Analysis failed: {exc}") from exc
+
+    return AnalyzeResponse(
+        scores=ScoresResponse(**result["scores"]),
+        waveform_bars=[WaveformBar(**bar) for bar in result["waveform_bars"]],
+        audience_reaction=result["audience_reaction"],
+        suggestion=result["suggestion"],
+        transcript=result["transcript"],
+        wpm=result["wpm"],
+        filler_words=FillerWordsSummary(**result["filler_words"]),
+        pause_timestamps=result["pause_timestamps"],
+    )

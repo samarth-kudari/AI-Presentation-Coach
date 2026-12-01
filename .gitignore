@@ -1,0 +1,31 @@
+# Secrets & environment files (keep .env.example templates only)
+.env
+.env*
+backend/.env
+backend/.env*
+!.env.example
+!backend/.env.example
+
+# Python virtual environments & caches
+venv/
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Frontend dependencies & build output
+frontend/node_modules/
+frontend/dist/
+
+# Heavy raw/processed datasets & trained binaries (keep folder placeholders)
+data/raw/**/*
+!data/raw/**/
+!data/raw/**/.gitkeep
+data/processed/**/*
+!data/processed/**/
+!data/processed/.gitkeep
+!data/processed/sample_demo.wav
+backend/saved_models/*
+!backend/saved_models/.gitkeep

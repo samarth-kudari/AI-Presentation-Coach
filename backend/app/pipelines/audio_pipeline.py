@@ -1,0 +1,377 @@
+"""Audio feature extraction, Voice Activity Detection (VAD), and waveform visualizer pipeline.
+
+This module processes 16 kHz mono ``.wav`` audio clips to produce:
+1. Acoustic summary features (mean & std of ZCR, short-term energy, 13 MFCCs, and
+   12 chroma features) via ``pyAudioAnalysis.ShortTermFeatures.feature_extraction``.
+2. Speech timing & pause metrics using ``webrtcvad`` (with an RMS energy fallback):
+   speaking rate (``wpm``), ``pause_count``, ``avg_pause_length``, and ``long_pauses``
+   (``[start_sec, end_sec]`` for every pause > 1.2 seconds).
+3. ``waveform_bars``: exactly 60 normalized bars for the frontend React visualizer.
+"""
+
+from __future__ import annotations
+
+import logging
+import wave
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from pyAudioAnalysis import ShortTermFeatures
+from scipy.io import wavfile
+from scipy.signal import resample_poly
+
+try:
+    import webrtcvad  # type: ignore
+except Exception:  # pragma: no cover - fallback handled cleanly below
+    webrtcvad = None  # type: ignore
+
+logger = logging.getLogger(__name__)
+
+# Feature extraction timing constants required by project spec
+WINDOW_SEC = 0.050  # 50 ms short-term analysis window
+STEP_SEC = 0.025    # 25 ms hop/step between consecutive windows
+
+# VAD & pause detection constants
+VAD_SAMPLE_RATE = 16000
+VAD_FRAME_MS = 20                     # webrtcvad supports 10, 20, or 30 ms frames
+MIN_PAUSE_SEC = 0.25                  # Minimum silence gap counted as a pause
+LONG_PAUSE_THRESHOLD_SEC = 1.2        # Pauses strictly > 1.2s are flagged as long pauses
+WAVEFORM_BAR_COUNT = 60               # Frontend visualizer expects exactly 60 bars
+
+# Exact pyAudioAnalysis ShortTermFeatures indices verified against v0.3.14:
+# 0: zcr, 1: energy, 8..20: mfcc_1..mfcc_13, 21..32: chroma_1..chroma_12
+ACOUSTIC_FEATURE_INDICES: list[tuple[str, int]] = [
+    ("zcr", 0),
+    ("energy", 1),
+    *[(f"mfcc_{i}", 7 + i) for i in range(1, 14)],
+    *[(f"chroma_{i}", 20 + i) for i in range(1, 13)],
+]
+
+
+def load_mono_audio(audio_path: str | Path, target_sr: int = VAD_SAMPLE_RATE) -> tuple[np.ndarray, int]:
+    """Load a ``.wav`` file as a 1D float32 array in ``[-1.0, 1.0]`` at ``target_sr`` Hz.
+
+    Beginner tip: Audio files can be stereo (2 channels) or recorded at 44.1 kHz.
+    Converting to mono and resampling to 16 kHz ensures every downstream algorithm
+    receives the exact same format.
+    """
+    path = Path(audio_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Audio file not found: {path}")
+
+    sample_rate, data = wavfile.read(str(path))
+    if data.ndim > 1:
+        data = data.mean(axis=1)
+
+    # Convert integer PCM samples (e.g. int16) into normalized float32 in [-1, 1]
+    if np.issubdtype(data.dtype, np.integer):
+        max_val = float(np.iinfo(data.dtype).max)
+        samples = data.astype(np.float32) / max_val
+    else:
+        samples = data.astype(np.float32)
+
+    if int(sample_rate) != target_sr and len(samples) > 0:
+        gcd = int(np.gcd(int(sample_rate), target_sr))
+        up = target_sr // gcd
+        down = int(sample_rate) // gcd
+        samples = resample_poly(samples, up, down).astype(np.float32)
+        sample_rate = target_sr
+
+    return np.clip(samples, -1.0, 1.0), int(sample_rate)
+
+
+def extract_pyaudio_features(samples: np.ndarray, sample_rate: int = VAD_SAMPLE_RATE) -> dict[str, float]:
+    """Extract mean and std for ZCR, energy, 13 MFCCs, and 12 chroma features.
+
+    Uses ``pyAudioAnalysis.ShortTermFeatures.feature_extraction`` with a 50 ms
+    window and 25 ms step. Returns 54 numeric features (27 means + 27 stds).
+    """
+    win_samples = max(1, int(round(WINDOW_SEC * sample_rate)))
+    step_samples = max(1, int(round(STEP_SEC * sample_rate)))
+
+    # If the clip is shorter than one 50 ms window, pad it safely with zeros
+    if len(samples) < win_samples:
+        samples = np.pad(samples, (0, win_samples - len(samples)))
+
+    # ShortTermFeatures expects float signal; scale to int16-like range for stable energy/MFCCs
+    scaled_signal = (samples * 32767.0).astype(np.float64)
+    feature_matrix, _feature_names = ShortTermFeatures.feature_extraction(
+        scaled_signal,
+        sample_rate,
+        win_samples,
+        step_samples,
+    )
+
+    # Replace any NaNs (which can occur on completely silent frames) with 0.0
+    feature_matrix = np.nan_to_num(feature_matrix, nan=0.0, posinf=0.0, neginf=0.0)
+
+    summary: dict[str, float] = {}
+    if feature_matrix.size == 0 or feature_matrix.shape[1] == 0:
+        for name, _idx in ACOUSTIC_FEATURE_INDICES:
+            summary[f"{name}_mean"] = 0.0
+            summary[f"{name}_std"] = 0.0
+        return summary
+
+    for name, idx in ACOUSTIC_FEATURE_INDICES:
+        row = feature_matrix[idx, :]
+        summary[f"{name}_mean"] = round(float(np.mean(row)), 6)
+        summary[f"{name}_std"] = round(float(np.std(row)), 6)
+
+    return summary
+
+
+def detect_speech_frames(
+    samples: np.ndarray,
+    sample_rate: int = VAD_SAMPLE_RATE,
+    frame_ms: int = VAD_FRAME_MS,
+    aggressiveness: int = 2,
+) -> list[tuple[float, float, bool]]:
+    """Classify fixed-length frames (default 20 ms) as speech (True) or silence (False).
+
+    Tries ``webrtcvad`` first; if ``webrtcvad`` is unavailable or rejects the sample rate,
+    falls back to an adaptive RMS energy threshold so the pipeline never crashes.
+    """
+    frame_len = int(round(sample_rate * (frame_ms / 1000.0)))
+    if frame_len <= 0 or len(samples) == 0:
+        return []
+
+    num_frames = int(np.ceil(len(samples) / frame_len))
+    padded = np.pad(samples, (0, num_frames * frame_len - len(samples)))
+    pcm16 = (np.clip(padded, -1.0, 1.0) * 32767.0).astype("<i2")
+
+    use_webrtc = webrtcvad is not None and sample_rate in {8000, 16000, 32000, 48000} and frame_ms in {10, 20, 30}
+    vad = webrtcvad.Vad(aggressiveness) if use_webrtc else None
+
+    # Precompute RMS energy per frame for fallback (and to guard pure-zero clips)
+    frame_energies = np.array(
+        [
+            float(np.sqrt(np.mean(padded[i * frame_len : (i + 1) * frame_len] ** 2)))
+            for i in range(num_frames)
+        ]
+    )
+    peak_rms = float(np.max(frame_energies)) if len(frame_energies) else 0.0
+    # Dynamic energy threshold: 12% of peak RMS, floored at a quiet noise floor (0.008)
+    energy_threshold = max(0.008, peak_rms * 0.12)
+
+    results: list[tuple[float, float, bool]] = []
+    for i in range(num_frames):
+        start_sec = i * (frame_ms / 1000.0)
+        end_sec = (i + 1) * (frame_ms / 1000.0)
+        is_speech = False
+
+        if vad is not None:
+            chunk_bytes = pcm16[i * frame_len : (i + 1) * frame_len].tobytes()
+            try:
+                is_speech = bool(vad.is_speech(chunk_bytes, sample_rate))
+            except Exception:
+                is_speech = frame_energies[i] >= energy_threshold
+        else:
+            is_speech = frame_energies[i] >= energy_threshold
+
+        results.append((start_sec, end_sec, is_speech))
+
+    return results
+
+
+def analyze_pauses(frame_labels: list[tuple[float, float, bool]]) -> dict[str, Any]:
+    """Compute pause counts, average pause duration, and ``[start_sec, end_sec]`` long pauses.
+
+    A contiguous run of silent frames >= ``0.25 s`` counts as a pause.
+    Any pause strictly longer than ``1.2 s`` is appended to ``long_pauses``.
+    """
+    if not frame_labels:
+        return {
+            "total_duration_sec": 0.0,
+            "active_speech_sec": 0.0,
+            "pause_count": 0,
+            "avg_pause_length": 0.0,
+            "long_pauses": [],
+        }
+
+    total_duration = frame_labels[-1][1]
+    active_speech_sec = sum((end - start) for start, end, speech in frame_labels if speech)
+
+    pauses: list[tuple[float, float]] = []
+    silence_start: float | None = None
+
+    for start, end, is_speech in frame_labels:
+        if not is_speech:
+            if silence_start is None:
+                silence_start = start
+        else:
+            if silence_start is not None:
+                if (start - silence_start) >= MIN_PAUSE_SEC:
+                    pauses.append((silence_start, start))
+                silence_start = None
+
+    # Handle trailing silence at the end of the recording
+    if silence_start is not None:
+        end_time = frame_labels[-1][1]
+        if (end_time - silence_start) >= MIN_PAUSE_SEC:
+            pauses.append((silence_start, end_time))
+
+    pause_durations = [end - start for start, end in pauses]
+    long_pauses = [
+        [round(start, 3), round(end, 3)]
+        for start, end in pauses
+        if (end - start) > LONG_PAUSE_THRESHOLD_SEC
+    ]
+
+    return {
+        "total_duration_sec": round(total_duration, 3),
+        "active_speech_sec": round(active_speech_sec, 3),
+        "pause_count": len(pauses),
+        "avg_pause_length": round(float(np.mean(pause_durations)), 3) if pause_durations else 0.0,
+        "long_pauses": long_pauses,
+    }
+
+
+def estimate_speaking_rate_wpm(
+    samples: np.ndarray,
+    sample_rate: int,
+    active_speech_sec: float,
+    transcript: str | None = None,
+) -> float:
+    """Compute speaking rate in words per minute (WPM).
+
+    - When ``transcript`` is supplied, uses exact ``word_count / active_speech_minutes``
+      (falling back to total clip duration if VAD detects zero active speech).
+    - When ``transcript`` is empty/None (audio-only inference), estimates spoken word
+      rate from syllable-rate energy envelope peaks (~1.5 syllables per English word).
+    """
+    total_sec = len(samples) / float(sample_rate) if sample_rate > 0 else 0.0
+    effective_sec = active_speech_sec if active_speech_sec > 0.2 else total_sec
+    if effective_sec <= 0.0:
+        return 0.0
+
+    clean_text = (transcript or "").strip()
+    if clean_text:
+        word_count = len(clean_text.split())
+        return round((word_count / effective_sec) * 60.0, 2)
+
+    # Audio-only syllable-peak heuristic using 20 ms smoothed RMS envelope
+    hop = max(1, int(0.02 * sample_rate))
+    num_bins = len(samples) // hop
+    if num_bins < 3:
+        return 0.0
+
+    rms = np.array(
+        [float(np.sqrt(np.mean(samples[i * hop : (i + 1) * hop] ** 2))) for i in range(num_bins)]
+    )
+    threshold = max(0.01, float(np.mean(rms)) * 1.1)
+    # Count local maxima above the energy threshold separated by at least ~120 ms (6 bins)
+    syllable_peaks = 0
+    last_peak = -6
+    for i in range(1, len(rms) - 1):
+        if rms[i] > threshold and rms[i] >= rms[i - 1] and rms[i] > rms[i + 1]:
+            if (i - last_peak) >= 6:
+                syllable_peaks += 1
+                last_peak = i
+
+    estimated_words = syllable_peaks / 1.5
+    return round((estimated_words / effective_sec) * 60.0, 2)
+
+
+def build_waveform_bars(
+    samples: np.ndarray,
+    sample_rate: int,
+    long_pauses: list[list[float]],
+    num_bars: int = WAVEFORM_BAR_COUNT,
+) -> list[dict[str, Any]]:
+    """Downsample audio into exactly ``60`` normalized bars for the frontend visualizer.
+
+    Each bar dictionary matches the frontend contract:
+    ``{"amplitude": float (0..1), "is_long_pause": bool, "timestamp": float}``.
+    """
+    total_duration = len(samples) / float(sample_rate) if sample_rate > 0 else 0.0
+    if len(samples) == 0 or total_duration <= 0.0:
+        return [
+            {"amplitude": 0.0, "is_long_pause": False, "timestamp": 0.0}
+            for _ in range(num_bars)
+        ]
+
+    # Split the audio evenly into `num_bars` segments (using array_split handles any length)
+    chunks = np.array_split(samples, num_bars)
+    raw_amplitudes = np.array(
+        [float(np.sqrt(np.mean(chunk ** 2))) if len(chunk) > 0 else 0.0 for chunk in chunks],
+        dtype=np.float32,
+    )
+    max_amp = float(np.max(raw_amplitudes))
+    norm_amplitudes = (raw_amplitudes / max_amp) if max_amp > 0.0 else raw_amplitudes
+
+    bar_duration = total_duration / float(num_bars)
+    bars: list[dict[str, Any]] = []
+
+    for idx in range(num_bars):
+        bar_start = idx * bar_duration
+        bar_end = (idx + 1) * bar_duration
+        midpoint = (bar_start + bar_end) / 2.0
+
+        # A bar is flagged as a long pause if its window overlaps any pause > 1.2 seconds
+        overlaps_pause = any(
+            (bar_end > p_start) and (bar_start < p_end)
+            for p_start, p_end in long_pauses
+        )
+        bars.append(
+            {
+                "amplitude": round(float(np.clip(norm_amplitudes[idx], 0.0, 1.0)), 4),
+                "is_long_pause": bool(overlaps_pause),
+                "timestamp": round(midpoint, 3),
+            }
+        )
+
+    return bars
+
+
+def extract_audio_features(
+    audio_path: str | Path,
+    transcript: str | None = None,
+) -> dict[str, Any]:
+    """Run the full audio pipeline on a ``.wav`` file and return acoustic, VAD, and UI data.
+
+    Returns a dictionary containing:
+    - ``acoustic_features``: 54 mean/std features from ``pyAudioAnalysis``
+    - ``wpm``: speaking rate in words per minute
+    - ``pause_count``, ``avg_pause_length``, ``long_pauses``
+    - ``total_duration_sec``, ``active_speech_sec``
+    - ``waveform_bars``: list of exactly 60 normalized visualizer bars
+    """
+    samples, sample_rate = load_mono_audio(audio_path, target_sr=VAD_SAMPLE_RATE)
+    acoustic_features = extract_pyaudio_features(samples, sample_rate=sample_rate)
+    frame_labels = detect_speech_frames(samples, sample_rate=sample_rate)
+    pause_stats = analyze_pauses(frame_labels)
+    wpm = estimate_speaking_rate_wpm(
+        samples,
+        sample_rate=sample_rate,
+        active_speech_sec=pause_stats["active_speech_sec"],
+        transcript=transcript,
+    )
+    waveform_bars = build_waveform_bars(
+        samples,
+        sample_rate=sample_rate,
+        long_pauses=pause_stats["long_pauses"],
+        num_bars=WAVEFORM_BAR_COUNT,
+    )
+
+    return {
+        "acoustic_features": acoustic_features,
+        "wpm": wpm,
+        "pause_count": pause_stats["pause_count"],
+        "avg_pause_length": pause_stats["avg_pause_length"],
+        "long_pauses": pause_stats["long_pauses"],
+        "total_duration_sec": pause_stats["total_duration_sec"],
+        "active_speech_sec": pause_stats["active_speech_sec"],
+        "waveform_bars": waveform_bars,
+    }
+
+
+def get_wav_info(audio_path: str | Path) -> dict[str, int]:
+    """Quick helper to inspect sample rate, channels, and frame count of a WAV file."""
+    with wave.open(str(audio_path), "rb") as wf:
+        return {
+            "channels": wf.getnchannels(),
+            "sample_rate": wf.getframerate(),
+            "sample_width": wf.getsampwidth(),
+            "frames": wf.getnframes(),
+        }
