@@ -297,6 +297,8 @@ def transcribe_audio(
 
 def _get_bert_components() -> tuple[Any, Any] | tuple[None, None]:
     """Lazy-load and cache ``bert-base-uncased`` tokenizer and model once."""
+    if os.environ.get("LOW_MEMORY_MODE", "").lower() in {"1", "true", "yes"}:
+        return None, None
     if _BERT_CACHE["model"] is not None and _BERT_CACHE["tokenizer"] is not None:
         return _BERT_CACHE["tokenizer"], _BERT_CACHE["model"]
     if _BERT_CACHE["failed"]:

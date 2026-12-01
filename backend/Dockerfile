@@ -13,14 +13,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install Python dependencies
+# Install CPU-only PyTorch first so Docker stays lightweight without 2.5GB CUDA wheels
+RUN pip install --no-cache-dir "torch>=2.4.0" --index-url https://download.pytorch.org/whl/cpu
+
+# Install remaining Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend source code
 COPY . .
 
-# Ensure runtime directories exist (Hugging Face Spaces runs on port 7860 by default)
+# Default to low-memory mode on 512MB free containers (set LOW_MEMORY_MODE=false on larger hosts)
+ENV LOW_MEMORY_MODE=true
+
+# Ensure runtime directories exist
 RUN mkdir -p /app/static/demos /app/saved_models
 
 EXPOSE 7860
