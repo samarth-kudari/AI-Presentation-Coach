@@ -14,6 +14,7 @@ from app.api.analyze import router as analyze_router
 from app.api.auth import router as auth_router
 from app.api.coach import practice_router, router as coach_router
 from app.services.demo_enhancer import DEMOS_STATIC_DIR
+from app.utils.config import settings
 
 app = FastAPI(
     title="AI Presentation Coach API",
@@ -21,13 +22,11 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Allow the Vite React dev server (localhost:5173) to call backend endpoints
+# Allow local Vite (localhost:5173), configured CORS_ORIGINS, and standard free static hosts
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=list(settings.cors_origins),
+    allow_origin_regex=r"^https://.*\.(vercel\.app|netlify\.app|pages\.dev|hf\.space|onrender\.com)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

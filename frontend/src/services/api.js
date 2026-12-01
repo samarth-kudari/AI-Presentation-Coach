@@ -5,7 +5,9 @@
  * React components stay clean and focused on UI rendering rather than HTTP details.
  */
 
-export const API_BASE_URL = "http://127.0.0.1:8000";
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
+).replace(/\/$/, "");
 
 /**
  * Generate 60 flat resting baseline bars before any recording is uploaded.

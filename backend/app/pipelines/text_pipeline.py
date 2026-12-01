@@ -117,12 +117,12 @@ def extract_long_pauses_from_words(
 
 
 def _transcribe_with_assemblyai(audio_path: Path) -> dict[str, Any]:
-    """Tier 1: Transcribe via AssemblyAI with ``disfluencies=True`` and word timestamps."""
+    """Tier 1: Transcribe via AssemblyAI with ``disfluencies=True`` (word timestamps included automatically)."""
     if aai is None:
         raise ImportError("assemblyai SDK is not installed.")
 
     aai.settings.api_key = settings.assemblyai_api_key
-    config = aai.TranscriptionConfig(disfluencies=True, timestamps=True)
+    config = aai.TranscriptionConfig(disfluencies=True)
     transcriber = aai.Transcriber()
     result = transcriber.transcribe(str(audio_path), config=config)
 

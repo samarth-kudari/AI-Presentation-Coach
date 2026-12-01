@@ -358,8 +358,16 @@ def standardize_audio_to_16k(input_path: Path, output_path: Path) -> Path:
     except Exception:
         pass
 
-    # 3. Try ffmpeg CLI if installed on PATH (handles .mp4, .sph, .mp3, .flac)
+    # 3. Try ffmpeg CLI on PATH or bundled imageio-ffmpeg wheel (handles .mp4, .webm, .sph, .mp3)
     ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        try:
+            import imageio_ffmpeg  # type: ignore
+
+            ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg_bin = None
+
     if ffmpeg_bin:
         cmd = [
             ffmpeg_bin,

@@ -64,6 +64,10 @@ class Settings:
     groq_api_key: str = ""
     elevenlabs_api_key: str = ""
     auth_secret_key: str = "dev-local-presentation-coach-secret-change-in-prod"
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    )
 
     @property
     def GEMINI_API_KEY(self) -> str:
@@ -111,6 +115,11 @@ class Settings:
         if env_path.exists():
             load_dotenv(dotenv_path=env_path, override=False)
 
+        raw_cors = os.environ.get("CORS_ORIGINS", "")
+        parsed_cors = tuple(
+            origin.strip().rstrip("/") for origin in raw_cors.split(",") if origin.strip()
+        ) or ("http://localhost:5173", "http://127.0.0.1:5173")
+
         return cls(
             gemini_api_key=_clean_secret(os.environ.get("GEMINI_API_KEY")),
             assemblyai_api_key=_clean_secret(os.environ.get("ASSEMBLYAI_API_KEY")),
@@ -118,6 +127,7 @@ class Settings:
             elevenlabs_api_key=_clean_secret(os.environ.get("ELEVENLABS_API_KEY")),
             auth_secret_key=_clean_secret(os.environ.get("AUTH_SECRET_KEY"))
             or "dev-local-presentation-coach-secret-change-in-prod",
+            cors_origins=parsed_cors,
         )
 
     def status_rows(self) -> list[tuple[str, str, str]]:
