@@ -63,6 +63,27 @@ class Settings:
     assemblyai_api_key: str = ""
     groq_api_key: str = ""
     elevenlabs_api_key: str = ""
+    auth_secret_key: str = "dev-local-presentation-coach-secret-change-in-prod"
+
+    @property
+    def GEMINI_API_KEY(self) -> str:
+        """Uppercase alias so callers can read ``settings.GEMINI_API_KEY`` directly."""
+        return self.gemini_api_key
+
+    @property
+    def ASSEMBLYAI_API_KEY(self) -> str:
+        """Uppercase alias for ``settings.assemblyai_api_key``."""
+        return self.assemblyai_api_key
+
+    @property
+    def GROQ_API_KEY(self) -> str:
+        """Uppercase alias for ``settings.groq_api_key``."""
+        return self.groq_api_key
+
+    @property
+    def ELEVENLABS_API_KEY(self) -> str:
+        """Uppercase alias for ``settings.elevenlabs_api_key``."""
+        return self.elevenlabs_api_key
 
     @property
     def has_gemini(self) -> bool:
@@ -95,6 +116,8 @@ class Settings:
             assemblyai_api_key=_clean_secret(os.environ.get("ASSEMBLYAI_API_KEY")),
             groq_api_key=_clean_secret(os.environ.get("GROQ_API_KEY")),
             elevenlabs_api_key=_clean_secret(os.environ.get("ELEVENLABS_API_KEY")),
+            auth_secret_key=_clean_secret(os.environ.get("AUTH_SECRET_KEY"))
+            or "dev-local-presentation-coach-secret-change-in-prod",
         )
 
     def status_rows(self) -> list[tuple[str, str, str]]:

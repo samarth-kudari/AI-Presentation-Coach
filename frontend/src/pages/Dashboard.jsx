@@ -3,6 +3,7 @@ import { AlertCircle } from "lucide-react";
 
 import MediaPlayer from "../components/MediaPlayer.jsx";
 import ScoreBars from "../components/ScoreBars.jsx";
+import ScriptCoachTabs from "../components/ScriptCoachTabs.jsx";
 import VirtualAudienceCard from "../components/VirtualAudienceCard.jsx";
 import WaveformVisualizer from "../components/WaveformVisualizer.jsx";
 import { analyzeRecording, PREVIEW_ANALYSIS } from "../services/api.js";
@@ -20,6 +21,9 @@ import { analyzeRecording, PREVIEW_ANALYSIS } from "../services/api.js";
 export default function Dashboard() {
   // Dashboard data state (pre-loaded with preview values on initial render)
   const [analysis, setAnalysis] = useState(PREVIEW_ANALYSIS);
+  // Track Attempt 1 (initial real recording) vs Attempt 2 (latest re-recording) for Step 3.3 Report
+  const [attempt1, setAttempt1] = useState({ ...PREVIEW_ANALYSIS, isPreviewBaseline: true });
+  const [attempt2, setAttempt2] = useState(null);
 
   // Media playback state
   const [mediaUrl, setMediaUrl] = useState(null);
@@ -87,6 +91,14 @@ export default function Dashboard() {
     try {
       const apiResult = await analyzeRecording(fileOrBlob, filename);
       setAnalysis(apiResult);
+      // Lock the first real recording as Attempt 1, and store subsequent ones as Attempt 2
+      setAttempt1((prev) => {
+        if (!prev || prev.isPreviewBaseline) {
+          return { ...apiResult, isPreviewBaseline: false };
+        }
+        setAttempt2(apiResult);
+        return prev;
+      });
     } catch (err) {
       setErrorMessage(
         err?.message ||
@@ -98,11 +110,11 @@ export default function Dashboard() {
   };
 
   /**
-   * Toggle play/pause on either the real HTML5 media element or preview timer.
+   * Toggle play/pause on the loaded HTML5 media element.
    */
   const handleTogglePlay = async () => {
     if (!mediaUrl) {
-      setIsPlaying((prev) => !prev);
+      setErrorMessage("Upload a recording or click Record Live first to play back audio.");
       return;
     }
 
@@ -183,6 +195,16 @@ export default function Dashboard() {
     }
   };
 
+  // Check whether the playback cursor is currently inside a terracotta-red long pause (>1.2s)
+  const barStep = duration > 0 ? duration / Math.max(1, analysis.waveform_bars?.length || 60) : 0.25;
+  const isAtLongPause =
+    (analysis.pause_timestamps || []).some(
+      ([pStart, pEnd]) => currentTime >= pStart && currentTime <= pEnd
+    ) ||
+    (analysis.waveform_bars || []).some(
+      (bar) => bar.is_long_pause && Math.abs((bar.timestamp ?? 0) - currentTime) <= barStep * 0.6
+    );
+
   return (
     <div className="space-y-6 p-6 sm:p-8">
       {/* Error Alert Banner (only shown if upload/mic fails) */}
@@ -236,7 +258,11 @@ export default function Dashboard() {
         {/* Right Column: 3 Score Progress Bars & 8-Seat Virtual Audience Card */}
         <div className="flex flex-col justify-between lg:col-span-6">
           <ScoreBars scores={analysis.scores} />
-          <VirtualAudienceCard reaction={analysis.audience_reaction} />
+          <VirtualAudienceCard
+            reaction={analysis.audience_reaction}
+            isPlaying={isPlaying}
+            isAtLongPause={isAtLongPause}
+          />
         </div>
       </div>
 
@@ -245,6 +271,13 @@ export default function Dashboard() {
         <span className="font-bold text-[#A8381B]">Suggestion: </span>
         <span>{analysis.suggestion}</span>
       </div>
+
+      {/* Step 3.1 & 3.3: Script Enhancement, AI Practice Coach & Before/After Report Tabs */}
+      <ScriptCoachTabs
+        analysis={analysis}
+        attempt1={attempt1}
+        attempt2={attempt2}
+      />
     </div>
   );
 }

@@ -11,6 +11,14 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.services.coach_llm import (
+    enhance_presentation_script as enhance_script_step31,
+    practice_chat_with_coach,
+)
+from app.services.demo_enhancer import (
+    DEFAULT_ELEVENLABS_VOICE_ID,
+    generate_demo_voiceover,
+)
 from app.services.hydrogen_coach import (
     CoachConfigurationError,
     CoachUpstreamError,
@@ -19,6 +27,136 @@ from app.services.hydrogen_coach import (
 )
 
 router = APIRouter(prefix="/coach", tags=["coach"])
+practice_router = APIRouter(tags=["coach-practice"])
+
+
+class Step31EnhanceRequest(BaseModel):
+    """Request payload for ``POST /api/enhance-script``."""
+
+    transcript: str = Field(default="", description="Original speech transcript")
+    filler_words: dict[str, Any] | int | None = Field(
+        default=None,
+        description="Detected filler word summary or count",
+    )
+    pause_timestamps: list[list[float]] = Field(
+        default_factory=list,
+        description="Long pause intervals [[start_sec, end_sec], ...]",
+    )
+
+
+class Step31EnhanceResponse(BaseModel):
+    """Strict JSON response returned by ``POST /api/enhance-script``."""
+
+    enhanced_script: str
+    changes_made: list[str]
+    model: str
+    used_fallback: bool
+
+
+class Step31ChatTurn(BaseModel):
+    """Single message turn in AI Practice Coach history."""
+
+    role: Literal["user", "assistant", "model", "coach"]
+    content: str
+
+
+class Step31ChatPracticeRequest(BaseModel):
+    """Request payload for ``POST /api/chat-practice``."""
+
+    transcript: str = Field(default="", description="Speaker's presentation transcript")
+    chat_history: list[Step31ChatTurn] = Field(
+        default_factory=list,
+        description="Prior Q&A practice turns",
+    )
+    user_message: str = Field(
+        default="",
+        description="Speaker's answer or starter request",
+    )
+
+
+class Step31ChatPracticeResponse(BaseModel):
+    """Response payload returned by ``POST /api/chat-practice``."""
+
+    reply: str
+    audience_question: str
+    feedback: str
+    model: str
+    used_fallback: bool
+
+
+@practice_router.post("/enhance-script", response_model=Step31EnhanceResponse)
+async def api_enhance_script(payload: Step31EnhanceRequest) -> Step31EnhanceResponse:
+    """Enhance a presentation transcript with [PAUSE 1.5s] and [EMPHASIS] markers."""
+    result = enhance_script_step31(
+        transcript=payload.transcript,
+        filler_words=payload.filler_words,
+        pause_timestamps=payload.pause_timestamps,
+    )
+    return Step31EnhanceResponse(**result)
+
+
+@practice_router.post("/chat-practice", response_model=Step31ChatPracticeResponse)
+async def api_chat_practice(payload: Step31ChatPracticeRequest) -> Step31ChatPracticeResponse:
+    """Practice answering realistic audience Q&A questions with Google Hydrogen."""
+    result = practice_chat_with_coach(
+        transcript=payload.transcript,
+        chat_history=[turn.model_dump() for turn in payload.chat_history],
+        user_message=payload.user_message,
+    )
+    return Step31ChatPracticeResponse(**result)
+
+
+class GenerateDemoRequest(BaseModel):
+    """Request payload for ``POST /api/generate-demo``."""
+
+    enhanced_script: str = Field(..., min_length=1, description="Enhanced script with [PAUSE 1.5s] and [EMPHASIS] cues")
+    voice_id: str = Field(default=DEFAULT_ELEVENLABS_VOICE_ID, description="ElevenLabs voice ID")
+
+
+class TimedCaption(BaseModel):
+    """Timed caption segment aligned to generated demonstration audio."""
+
+    index: int
+    text: str
+    start_sec: float
+    end_sec: float
+    pause_after_sec: float
+
+
+class GenerateDemoResponse(BaseModel):
+    """Response payload returned by ``POST /api/generate-demo``."""
+
+    audio_url: str
+    provider: str
+    segment_count: int
+    pause_count: int
+    pause_duration_sec: float
+    total_duration_sec: float
+    captions: list[TimedCaption]
+
+
+@practice_router.post("/generate-demo", response_model=GenerateDemoResponse)
+async def api_generate_demo(payload: GenerateDemoRequest) -> GenerateDemoResponse:
+    """Synthesize an Improved Demonstration WAV with 1.5s pauses via ElevenLabs or pyttsx3."""
+    try:
+        result = generate_demo_voiceover(
+            enhanced_script=payload.enhanced_script,
+            voice_id=payload.voice_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Demo generation failed: {exc}") from exc
+
+    return GenerateDemoResponse(
+        audio_url=result["audio_url"],
+        provider=result["provider"],
+        segment_count=result["segment_count"],
+        pause_count=result["pause_count"],
+        pause_duration_sec=result["pause_duration_sec"],
+        total_duration_sec=result["total_duration_sec"],
+        captions=[TimedCaption(**cap) for cap in result["captions"]],
+    )
 
 
 class EnhanceScriptRequest(BaseModel):

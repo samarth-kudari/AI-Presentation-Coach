@@ -6,6 +6,12 @@ backend/.env*
 !.env.example
 !backend/.env.example
 
+# Local SQLite user databases (never commit user credentials)
+backend/app_users.db
+*.db
+*.sqlite3
+backend/*.sqlite*
+
 # Python virtual environments & caches
 venv/
 .venv/
@@ -19,7 +25,7 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 
-# Heavy raw/processed datasets & trained binaries (keep folder placeholders)
+# Heavy raw/processed datasets, generated demos & trained binaries
 data/raw/**/*
 !data/raw/**/
 !data/raw/**/.gitkeep
@@ -29,3 +35,5 @@ data/processed/**/*
 !data/processed/sample_demo.wav
 backend/saved_models/*
 !backend/saved_models/.gitkeep
+backend/static/demos/*
+!backend/static/demos/.gitkeep

@@ -49,6 +49,7 @@ from app.pipelines.text_pipeline import (
     FASTTEXT_EMBEDDING_DIM,
     extract_text_features,
 )
+from app.pipelines.video_pipeline import analyze_video_file
 
 logging.basicConfig(
     level=logging.INFO,
@@ -725,6 +726,19 @@ def predict_presentation(
         )
         used_ml_models = False
 
+    # Run visual body-language analysis when recording contains video frames (.mp4 / video .webm)
+    video_res = analyze_video_file(src_path)
+    if video_res.get("has_video"):
+        visual_engagement = (
+            0.45 * float(video_res["eye_contact_pct"])
+            + 0.35 * float(video_res["posture_score"])
+            + 0.20 * float(video_res["gesture_activity"])
+        )
+        audience_enjoyment = round(
+            float(np.clip(0.70 * audience_enjoyment + 0.30 * visual_engagement, 0.0, 100.0)),
+            2,
+        )
+
     scores = {
         "expressiveness": expressiveness,
         "audience_enjoyment": audience_enjoyment,
@@ -743,6 +757,8 @@ def predict_presentation(
         grammar_error_count=text_res["grammar_error_count"],
         calibration=calibration,
     )
+    if video_res.get("has_video") and video_res.get("suggestion_tip"):
+        suggestion = f"{suggestion} {video_res['suggestion_tip']}".strip()
 
     return {
         "scores": scores,
@@ -757,6 +773,7 @@ def predict_presentation(
         },
         "pause_timestamps": audio_res["long_pauses"],
         "used_ml_models": used_ml_models,
+        "visual_metrics": video_res,
     }
 
 

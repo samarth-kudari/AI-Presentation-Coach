@@ -8,67 +8,49 @@
 export const API_BASE_URL = "http://127.0.0.1:8000";
 
 /**
- * Generate 60 realistic preview waveform bars spanning an illustrative 12-second clip.
- * Bars between indices 21 and 28 simulate a >1.2s long pause highlighted in terracotta red.
+ * Generate 60 flat resting baseline bars before any recording is uploaded.
  */
-function buildPreviewWaveformBars() {
-  const totalSeconds = 12.0;
-  const barCount = 60;
-
-  return Array.from({ length: barCount }, (_, idx) => {
-    const isLongPause = idx >= 21 && idx <= 28;
-    // Use a gentle sine pattern for natural speech amplitude variation
-    const speechWave = 0.35 + 0.55 * Math.abs(Math.sin(idx * 0.45 + 0.7));
-    const amplitude = isLongPause ? 0.14 : Number(speechWave.toFixed(3));
-    const timestamp = Number((((idx + 0.5) / barCount) * totalSeconds).toFixed(2));
-
-    return {
-      amplitude,
-      is_long_pause: isLongPause,
-      timestamp,
-    };
-  });
+function buildEmptyWaveformBars() {
+  return Array.from({ length: 60 }, () => ({
+    amplitude: 0.08,
+    is_long_pause: false,
+    timestamp: 0,
+  }));
 }
 
 /**
- * Pre-loaded dashboard preview state shown on startup so the UI matches the
- * Dashboard Concept immediately before the user uploads or records a clip.
+ * Clean zeroed initial state so the app opens fresh until the user uploads
+ * or records a presentation.
  */
-export const PREVIEW_ANALYSIS = {
+export const INITIAL_ANALYSIS = {
   scores: {
-    expressiveness: 78,
-    audience_enjoyment: 71,
-    clarity_pace: 84,
+    expressiveness: 0,
+    audience_enjoyment: 0,
+    clarity_pace: 0,
   },
-  waveform_bars: buildPreviewWaveformBars(),
-  audience_reaction: [
-    "attentive",
-    "attentive",
-    "neutral",
-    "attentive",
-    "attentive",
-    "distracted",
-    "attentive",
-    "neutral",
-  ],
-  suggestion: "slow down in the introduction and add a pause before each key point.",
-  transcript:
-    "Welcome everyone! Today I want to show how clear vocal pacing and intentional pauses keep an audience engaged.",
-  wpm: 148,
+  waveform_bars: buildEmptyWaveformBars(),
+  audience_reaction: Array(8).fill("neutral"),
+  suggestion:
+    "Upload a recording or click Record Live to analyze your presentation and receive personalized coaching.",
+  transcript: "",
+  wpm: 0,
   filler_words: {
-    total: 2,
+    total: 0,
     breakdown: {
-      um: 1,
-      uh: 1,
+      um: 0,
+      uh: 0,
       "uh-huh": 0,
       like: 0,
       "you know": 0,
       basically: 0,
     },
   },
-  pause_timestamps: [[4.2, 5.8]],
-  previewDurationSec: 12.0,
+  pause_timestamps: [],
+  visual_metrics: null,
+  previewDurationSec: 0,
 };
+
+export const PREVIEW_ANALYSIS = INITIAL_ANALYSIS;
 
 /**
  * Upload an audio/video File or recorded Blob to FastAPI (`POST /api/analyze`).
@@ -105,5 +87,153 @@ export async function analyzeRecording(fileOrBlob, filename = "recording.webm", 
     throw new Error(errorDetail);
   }
 
+  return response.json();
+}
+
+/**
+ * Call POST /api/enhance-script to polish the speaker's transcript using Google Hydrogen.
+ */
+export async function enhanceScript({ transcript, fillerWords, pauseTimestamps }) {
+  const response = await fetch(`${API_BASE_URL}/api/enhance-script`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      transcript: transcript || "",
+      filler_words: fillerWords ?? null,
+      pause_timestamps: pauseTimestamps || [],
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Script enhancement failed (HTTP ${response.status})`);
+  }
+  return response.json();
+}
+
+/**
+ * Call POST /api/chat-practice to practice audience Q&A with Google Hydrogen.
+ */
+export async function chatPractice({ transcript, chatHistory, userMessage }) {
+  const response = await fetch(`${API_BASE_URL}/api/chat-practice`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      transcript: transcript || "",
+      chat_history: chatHistory || [],
+      user_message: userMessage || "",
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Practice chat failed (HTTP ${response.status})`);
+  }
+  return response.json();
+}
+
+/**
+ * Call POST /api/generate-demo to synthesize ElevenLabs (or pyttsx3 fallback)
+ * Improved Demonstration audio with 1.5s pauses and timed captions.
+ */
+export async function generateDemo({ enhancedScript, voiceId }) {
+  const payload = { enhanced_script: enhancedScript };
+  if (voiceId) {
+    payload.voice_id = voiceId;
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/generate-demo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    let detail = `Demo generation failed (HTTP ${response.status})`;
+    try {
+      const err = await response.json();
+      if (err?.detail) detail = err.detail;
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new Error(detail);
+  }
+
+  const data = await response.json();
+  return {
+    ...data,
+    fullAudioUrl: `${API_BASE_URL}${data.audio_url}`,
+  };
+}
+
+const AUTH_STORAGE_KEY = "ai_presentation_coach_auth";
+
+export function getStoredAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredAuth(authPayload) {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authPayload));
+}
+
+export function clearStoredAuth() {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+}
+
+/**
+ * Register a free local user account via POST /api/auth/register.
+ */
+export async function registerUser({ fullName, email, password }) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      full_name: fullName,
+      email,
+      password,
+    }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.detail || `Registration failed (HTTP ${response.status})`);
+  }
+  saveStoredAuth(data);
+  return data;
+}
+
+/**
+ * Sign in via POST /api/auth/login and persist the 24-hour JWT locally.
+ */
+export async function loginUser({ email, password }) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.detail || `Login failed (HTTP ${response.status})`);
+  }
+  saveStoredAuth(data);
+  return data;
+}
+
+/**
+ * Verify stored JWT token against GET /api/auth/me.
+ */
+export async function fetchCurrentUser(token) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const err = new Error("Session expired");
+    err.status = response.status;
+    throw err;
+  }
   return response.json();
 }

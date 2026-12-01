@@ -1,8 +1,10 @@
 """Improved Demonstration voiceover generator (ElevenLabs primary, pyttsx3 offline fallback).
 
-Takes an enhanced script from Google Hydrogen (containing ``[PAUSE 1.5s]`` cues),
-synthesizes expressive human speech for each segment, and stitches real 1.5-second
-silent audio intervals between segments into a playable ``.wav`` demonstration.
+Takes an enhanced script from Google Hydrogen (containing ``[PAUSE 1.5s]`` and
+``[EMPHASIS]`` delivery cues), strips ``[EMPHASIS]`` markers, splits on
+``[PAUSE 1.5s]``, synthesizes expressive speech per segment, stitches real 1.5-second
+digital silence intervals between segments, and writes a playable ``.wav`` into
+``backend/static/demos/`` alongside timed caption segments.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 import logging
 import re
 import tempfile
+import uuid
 import wave
 from pathlib import Path
 from typing import Any
@@ -30,7 +33,15 @@ try:
 except Exception:  # pragma: no cover - optional offline TTS engine
     pyttsx3 = None  # type: ignore
 
+try:
+    import soundfile as sf  # type: ignore
+except Exception:  # pragma: no cover - wave fallback handles PCM WAV cleanly
+    sf = None  # type: ignore
+
 logger = logging.getLogger(__name__)
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEMOS_STATIC_DIR = BACKEND_DIR / "static" / "demos"
 
 # Default ElevenLabs voice ("George" / warm narration voice) & model
 DEFAULT_ELEVENLABS_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"
@@ -38,19 +49,26 @@ DEFAULT_ELEVENLABS_MODEL_ID = "eleven_multilingual_v2"
 ELEVENLABS_PCM_SAMPLE_RATE = 24000
 PAUSE_DURATION_SEC = 1.5
 
-# Match "[PAUSE 1.5s]" (and generic "[PAUSE]" tags) case-insensitively
+# Match "[PAUSE 1.5s]" (and generic "[PAUSE]" tags) and "[EMPHASIS]" tags
 PAUSE_TAG_PATTERN = re.compile(r"\[PAUSE(?:\s+\d+(?:\.\d+)?s?)?\]", re.IGNORECASE)
+EMPHASIS_TAG_PATTERN = re.compile(r"\[EMPHASIS\]", re.IGNORECASE)
 
 
 def split_script_on_pauses(script: str) -> list[str]:
-    """Split an enhanced script at ``[PAUSE 1.5s]`` markers into spoken segments.
+    """Strip ``[EMPHASIS]`` cues and split script at ``[PAUSE 1.5s]`` markers.
 
-    Beginner tip: TTS engines read literal brackets aloud if you leave ``[PAUSE 1.5s]``
-    inside the text. Splitting on the tag removes it and lets us insert exact
-    1.5-second digital silence between sentences.
+    Beginner tip: TTS models would read literal square brackets like ``[EMPHASIS]``
+    aloud if left in the text. Stripping ``[EMPHASIS]`` and splitting on ``[PAUSE 1.5s]``
+    gives clean spoken sentences separated by real 1.5-second silent intervals.
     """
-    raw_segments = PAUSE_TAG_PATTERN.split((script or "").strip())
-    return [seg.strip() for seg in raw_segments if seg.strip()]
+    no_emphasis = EMPHASIS_TAG_PATTERN.sub("", (script or "").strip())
+    raw_segments = PAUSE_TAG_PATTERN.split(no_emphasis)
+    cleaned_segments: list[str] = []
+    for seg in raw_segments:
+        normalized = re.sub(r"\s{2,}", " ", seg).strip()
+        if normalized:
+            cleaned_segments.append(normalized)
+    return cleaned_segments
 
 
 def _write_stitched_pcm_wav(
@@ -58,33 +76,75 @@ def _write_stitched_pcm_wav(
     pcm_chunks: list[bytes],
     sample_rate: int,
     pause_sec: float = PAUSE_DURATION_SEC,
-) -> Path:
-    """Write PCM-16 mono speech chunks interleaved with ``pause_sec`` silent frames."""
+) -> tuple[Path, list[float]]:
+    """Stitch PCM-16 mono speech chunks with ``pause_sec`` numpy silence intervals.
+
+    Returns ``(output_path, segment_durations_sec)`` so timed captions match exact playback.
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
     silence_frames = int(round(sample_rate * pause_sec))
-    silence_bytes = b"\x00\x00" * silence_frames  # 2 bytes per mono int16 sample
+    silence_int16 = np.zeros(silence_frames, dtype=np.int16)
 
-    with wave.open(str(output_path), "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(sample_rate)
-        for idx, chunk in enumerate(pcm_chunks):
-            wf.writeframes(chunk)
-            if idx < len(pcm_chunks) - 1:
-                wf.writeframes(silence_bytes)
-    return output_path
+    arrays: list[np.ndarray] = []
+    segment_durations: list[float] = []
+
+    for idx, chunk in enumerate(pcm_chunks):
+        usable = len(chunk) - (len(chunk) % 2)
+        seg_arr = np.frombuffer(chunk[:usable], dtype="<i2")
+        segment_durations.append(round(len(seg_arr) / float(sample_rate), 3))
+        arrays.append(seg_arr)
+        if idx < len(pcm_chunks) - 1:
+            arrays.append(silence_int16)
+
+    combined_int16 = np.concatenate(arrays) if arrays else np.zeros(0, dtype=np.int16)
+
+    if sf is not None:
+        sf.write(str(output_path), combined_int16, sample_rate, subtype="PCM_16")
+    else:
+        with wave.open(str(output_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(combined_int16.astype("<i2").tobytes())
+
+    return output_path, segment_durations
+
+
+def _build_timed_captions(
+    segments: list[str],
+    segment_durations: list[float],
+    pause_sec: float = PAUSE_DURATION_SEC,
+) -> list[dict[str, Any]]:
+    """Build timed caption entries aligned to the stitched audio timeline."""
+    captions: list[dict[str, Any]] = []
+    cursor = 0.0
+    for idx, (text, dur) in enumerate(zip(segments, segment_durations)):
+        start_sec = round(cursor, 3)
+        end_sec = round(cursor + dur, 3)
+        has_pause_after = idx < len(segments) - 1
+        captions.append(
+            {
+                "index": idx,
+                "text": text,
+                "start_sec": start_sec,
+                "end_sec": end_sec,
+                "pause_after_sec": pause_sec if has_pause_after else 0.0,
+            }
+        )
+        cursor = end_sec + (pause_sec if has_pause_after else 0.0)
+    return captions
 
 
 def _synthesize_with_elevenlabs(
     segments: list[str],
     output_path: Path,
     voice_id: str = DEFAULT_ELEVENLABS_VOICE_ID,
-) -> Path:
-    """Primary TTS: Synthesize each segment with ElevenLabs PCM output & stitch 1.5s silences."""
+) -> tuple[Path, list[float]]:
+    """Primary TTS: Synthesize each segment with ElevenLabs & stitch 1.5s silences."""
     if ElevenLabs is None:
         raise ImportError("elevenlabs SDK is not installed.")
 
-    client = ElevenLabs(api_key=settings.elevenlabs_api_key)
+    client = ElevenLabs(api_key=settings.ELEVENLABS_API_KEY)
     pcm_chunks: list[bytes] = []
 
     for segment in segments:
@@ -95,7 +155,6 @@ def _synthesize_with_elevenlabs(
             output_format="pcm_24000",
         )
         raw_pcm = b"".join(chunk for chunk in audio_stream if chunk)
-        # Ensure even byte count for 16-bit PCM framing
         if len(raw_pcm) % 2 != 0:
             raw_pcm = raw_pcm[:-1]
         pcm_chunks.append(raw_pcm)
@@ -127,7 +186,7 @@ def _read_wav_as_mono_pcm16(wav_path: Path, target_sr: int = 22050) -> bytes:
     return int16_pcm.tobytes()
 
 
-def _synthesize_with_pyttsx3(segments: list[str], output_path: Path) -> Path:
+def _synthesize_with_pyttsx3(segments: list[str], output_path: Path) -> tuple[Path, list[float]]:
     """Offline fallback TTS: Synthesize each segment via ``pyttsx3`` & stitch 1.5s silences."""
     if pyttsx3 is None:
         raise ImportError("pyttsx3 is not installed.")
@@ -154,7 +213,7 @@ def _synthesize_with_pyttsx3(segments: list[str], output_path: Path) -> Path:
     )
 
 
-def _synthesize_offline_placeholder(segments: list[str], output_path: Path) -> Path:
+def _synthesize_offline_placeholder(segments: list[str], output_path: Path) -> tuple[Path, list[float]]:
     """Last-resort offline audio stub if neither ElevenLabs nor pyttsx3 is available."""
     sr = 16000
     pcm_chunks: list[bytes] = []
@@ -174,47 +233,62 @@ def _synthesize_offline_placeholder(segments: list[str], output_path: Path) -> P
 
 def generate_demo_voiceover(
     enhanced_script: str,
-    output_path: str | Path,
+    output_path: str | Path | None = None,
     voice_id: str = DEFAULT_ELEVENLABS_VOICE_ID,
 ) -> dict[str, Any]:
     """Generate Improved Demonstration ``.wav`` audio with real ``1.5s`` pauses.
 
-    Uses ElevenLabs when ``settings.has_elevenlabs`` is True, falling back to
-    offline ``pyttsx3`` if ElevenLabs is unconfigured or unavailable.
+    Saves to ``backend/static/demos/`` by default and returns ``audio_url``,
+    ``provider``, ``captions`` (timed segment captions), and duration summary.
     """
     segments = split_script_on_pauses(enhanced_script)
     if not segments:
         raise ValueError("Enhanced script contains no spoken text to synthesize.")
 
-    dest_path = Path(output_path)
+    if output_path is None:
+        DEMOS_STATIC_DIR.mkdir(parents=True, exist_ok=True)
+        filename = f"demo_{uuid.uuid4().hex[:10]}.wav"
+        dest_path = DEMOS_STATIC_DIR / filename
+    else:
+        dest_path = Path(output_path)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        filename = dest_path.name
+
     provider = "offline_placeholder"
+    segment_durations: list[float] = []
 
     if settings.has_elevenlabs:
         try:
-            _synthesize_with_elevenlabs(segments, dest_path, voice_id=voice_id)
+            _path, segment_durations = _synthesize_with_elevenlabs(
+                segments, dest_path, voice_id=voice_id
+            )
             provider = "elevenlabs"
-            return {
-                "audio_path": str(dest_path),
-                "provider": provider,
-                "segment_count": len(segments),
-                "pause_count": max(0, len(segments) - 1),
-                "pause_duration_sec": PAUSE_DURATION_SEC,
-            }
         except Exception as exc:
             logger.warning("ElevenLabs synthesis failed (%s); falling back to pyttsx3.", exc)
+            segment_durations = []
 
-    try:
-        _synthesize_with_pyttsx3(segments, dest_path)
-        provider = "pyttsx3_offline"
-    except Exception as exc:
-        logger.warning("pyttsx3 unavailable (%s); writing offline tone placeholder.", exc)
-        _synthesize_offline_placeholder(segments, dest_path)
-        provider = "offline_placeholder"
+    if not segment_durations:
+        try:
+            _path, segment_durations = _synthesize_with_pyttsx3(segments, dest_path)
+            provider = "pyttsx3_offline"
+        except Exception as exc:
+            logger.warning("pyttsx3 unavailable (%s); writing offline tone placeholder.", exc)
+            _path, segment_durations = _synthesize_offline_placeholder(segments, dest_path)
+            provider = "offline_placeholder"
+
+    captions = _build_timed_captions(segments, segment_durations, pause_sec=PAUSE_DURATION_SEC)
+    total_duration = round(
+        sum(segment_durations) + max(0, len(segments) - 1) * PAUSE_DURATION_SEC,
+        3,
+    )
 
     return {
         "audio_path": str(dest_path),
+        "audio_url": f"/static/demos/{filename}",
         "provider": provider,
         "segment_count": len(segments),
         "pause_count": max(0, len(segments) - 1),
         "pause_duration_sec": PAUSE_DURATION_SEC,
+        "total_duration_sec": total_duration,
+        "captions": captions,
     }
