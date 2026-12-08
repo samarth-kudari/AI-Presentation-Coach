@@ -158,12 +158,26 @@ export default function ComparisonReport({
     },
   ];
 
+  const beforeComposite = Math.round(
+    ((attempt1?.scores?.expressiveness ?? 0) +
+      (attempt1?.scores?.audience_enjoyment ?? 0) +
+      (attempt1?.scores?.clarity_pace ?? 0)) /
+      3
+  );
+  const afterComposite = Math.round(
+    ((afterAttempt?.scores?.expressiveness ?? 0) +
+      (afterAttempt?.scores?.audience_enjoyment ?? 0) +
+      (afterAttempt?.scores?.clarity_pace ?? 0)) /
+      3
+  );
+  const compositeDelta = computeDelta(beforeComposite, afterComposite, false);
+
   return (
     <div className="space-y-5">
       {/* Report Header & Print / Save PDF Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-base font-bold text-[#242424]">
+          <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#242424] sm:text-lg">
             <TrendingUp className="h-4 w-4 text-[#6F7D50]" />
             Before &amp; After Presentation Report
           </h3>
@@ -176,11 +190,43 @@ export default function ComparisonReport({
         <button
           type="button"
           onClick={() => window.print()}
-          className="no-print inline-flex items-center gap-2 rounded-xl bg-[#736B55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#615a47]"
+          className="no-print inline-flex items-center gap-2 rounded-xl bg-[#736B55] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#615a47] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55]"
         >
           <Printer className="h-4 w-4" />
           Print / Save PDF Report
         </button>
+      </div>
+
+      {/* Overall Readiness Summary Pill Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE1CD] bg-[#E4E9D3]/75 px-4 py-3">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#736B55]">
+            Overall Presentation Readiness
+          </span>
+          <p className="mt-0.5 text-xs text-[#736B55]">
+            {beforeComposite === 0 && afterComposite === 0
+              ? "Record or upload your first take to establish a before/after baseline."
+              : `Composite average across Expressiveness, Enjoyment, and Clarity & Pace`}
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 font-mono text-sm font-bold tabular-nums">
+          <span className="rounded-lg bg-[#FAFBF6] px-2.5 py-1 text-[#A8381B]">
+            {beforeComposite}/100
+          </span>
+          <span className="text-[#736B55]">→</span>
+          <span className="rounded-lg bg-[#FAFBF6] px-2.5 py-1 text-[#6F7D50]">
+            {afterComposite}/100
+          </span>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs ${
+              compositeDelta.improved
+                ? "bg-[#6F7D50]/15 text-[#6F7D50]"
+                : "bg-[#A8381B]/15 text-[#A8381B]"
+            }`}
+          >
+            {compositeDelta.text}
+          </span>
+        </div>
       </div>
 
       {/* Dual Olive / Terracotta Comparison Bars */}
@@ -193,7 +239,7 @@ export default function ComparisonReport({
           return (
             <div
               key={m.label}
-              className="rounded-xl border border-[#DCE1CD] bg-[#F2F4EA] p-4"
+              className="rounded-xl border border-[#DCE1CD] bg-[#F2F4EA] p-4 shadow-card"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-[#242424]">{m.label}</span>

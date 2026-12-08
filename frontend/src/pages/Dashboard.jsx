@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  Eye,
+  Lightbulb,
+  MessageSquareWarning,
+  Timer,
+} from "lucide-react";
 
 import MediaPlayer from "../components/MediaPlayer.jsx";
 import ScoreBars from "../components/ScoreBars.jsx";
@@ -9,17 +16,17 @@ import WaveformVisualizer from "../components/WaveformVisualizer.jsx";
 import { analyzeRecording, PREVIEW_ANALYSIS } from "../services/api.js";
 
 /**
- * Main two-column Dashboard view matching our Dashboard Concept mockup.
+ * Main two-column Dashboard view matching our Warm Editorial Studio design.
  *
  * Beginner guide to how state works here:
  * - `analysis`: Holds scores, 60 waveform bars, 8 audience states, and the coaching
- *   suggestion. Starts with `PREVIEW_ANALYSIS` so the dashboard looks complete right away.
+ *   suggestion. Starts with `PREVIEW_ANALYSIS` (`0/100`) until a recording is uploaded.
  * - `mediaRef`: A React ref pointing directly to the HTML5 <video> or <audio> element
  *   so clicking a waveform bar can set `mediaRef.current.currentTime` immediately.
  * - `mediaRecorderRef`: Manages live microphone recording via the browser MediaRecorder API.
  */
-export default function Dashboard() {
-  // Dashboard data state (pre-loaded with preview values on initial render)
+export default function Dashboard({ user }) {
+  // Dashboard data state (starts clean at 0/100 until recording/upload)
   const [analysis, setAnalysis] = useState(PREVIEW_ANALYSIS);
   // Track Attempt 1 (initial real recording) vs Attempt 2 (latest re-recording) for Step 3.3 Report
   const [attempt1, setAttempt1] = useState({ ...PREVIEW_ANALYSIS, isPreviewBaseline: true });
@@ -27,6 +34,7 @@ export default function Dashboard() {
 
   // Media playback state
   const [mediaUrl, setMediaUrl] = useState(null);
+  const [mediaFileName, setMediaFileName] = useState("");
   const [isVideo, setIsVideo] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -77,6 +85,7 @@ export default function Dashboard() {
     setErrorMessage("");
     setIsPlaying(false);
     setCurrentTime(0);
+    setMediaFileName(filename || "Your recording");
 
     // Create a local browser URL so the user can immediately play their clip
     const nextUrl = URL.createObjectURL(fileOrBlob);
@@ -205,8 +214,126 @@ export default function Dashboard() {
       (bar) => bar.is_long_pause && Math.abs((bar.timestamp ?? 0) - currentTime) <= barStep * 0.6
     );
 
+  // Derived telemetry values for the 4 studio KPI cards (respect 0/100 fresh startup state)
+  const hasAnalysisData =
+    (analysis.scores?.expressiveness ?? 0) > 0 ||
+    (analysis.wpm ?? 0) > 0 ||
+    Boolean(mediaUrl);
+  const fillerTotal = analysis.filler_words?.total ?? 0;
+  const pauseCount = analysis.pause_timestamps?.length ?? 0;
+  const visualMetrics = analysis.visual_metrics;
+  const visualPresenceValue =
+    visualMetrics && visualMetrics.eye_contact_pct != null && visualMetrics.posture_score != null
+      ? `${Math.round((Number(visualMetrics.eye_contact_pct) + Number(visualMetrics.posture_score)) / 2)}%`
+      : hasAnalysisData && !isVideo
+        ? "Audio"
+        : "0%";
+
+  const telemetryCards = [
+    {
+      label: "Speaking Pace",
+      value: `${Math.round(analysis.wpm ?? 0)} WPM`,
+      hint: "Target 120–150 WPM",
+      icon: Timer,
+      accent: "#6F7D50",
+    },
+    {
+      label: "Filler Words",
+      value: `${fillerTotal}`,
+      hint: "um · uh · like · basically",
+      icon: MessageSquareWarning,
+      accent: fillerTotal > 3 ? "#A8381B" : "#6F7D50",
+    },
+    {
+      label: "Long Pauses (>1.2s)",
+      value: `${pauseCount}`,
+      hint: "Highlighted on waveform",
+      icon: Activity,
+      accent: pauseCount > 0 ? "#A8381B" : "#736B55",
+    },
+    {
+      label: "Visual Presence",
+      value: visualPresenceValue,
+      hint: visualMetrics ? "Eye contact & posture" : "Upload .mp4 for video CV",
+      icon: Eye,
+      accent: "#736B55",
+    },
+  ];
+
   return (
-    <div className="space-y-6 p-6 sm:p-8">
+    <div className="animate-studio-in space-y-6 p-5 sm:p-8">
+      {/* Compact Studio Welcome Header & Telemetry Strip */}
+      <div className="no-print space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#736B55]">
+              Rehearsal Workspace{user?.full_name ? ` · ${user.full_name}` : ""}
+            </p>
+            <h2 className="font-display text-lg font-bold text-[#242424] sm:text-xl">
+              Delivery &amp; Audience Telemetry
+            </h2>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              isAnalyzing
+                ? "bg-[#D97E24]/15 text-[#D97E24]"
+                : isRecording
+                  ? "bg-[#A8381B]/15 text-[#A8381B]"
+                  : hasAnalysisData
+                    ? "bg-[#6F7D50]/15 text-[#6F7D50]"
+                    : "bg-[#E4E9D3] text-[#736B55]"
+            }`}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{
+                backgroundColor: isAnalyzing
+                  ? "#D97E24"
+                  : isRecording
+                    ? "#A8381B"
+                    : hasAnalysisData
+                      ? "#6F7D50"
+                      : "#736B55",
+              }}
+            />
+            {isAnalyzing
+              ? "Analyzing Recording"
+              : isRecording
+                ? "Microphone Live"
+                : hasAnalysisData
+                  ? "Analysis Complete"
+                  : "Ready for Upload or Mic"}
+          </span>
+        </div>
+
+        {/* 4-Card Live Telemetry Strip */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {telemetryCards.map(({ label, value, hint, icon: Icon, accent }) => (
+            <div
+              key={label}
+              className="rounded-2xl border border-[#DCE1CD] bg-[#F2F4EA] px-3.5 py-3 shadow-card"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#736B55]">
+                  {label}
+                </span>
+                <span
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                  style={{ backgroundColor: `${accent}18`, color: accent }}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <p className="mt-1.5 font-mono text-lg font-bold tabular-nums text-[#242424] sm:text-xl">
+                {value}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-[#736B55]">{hint}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Error Alert Banner (only shown if upload/mic fails) */}
       {errorMessage && (
         <div
@@ -219,12 +346,13 @@ export default function Dashboard() {
       )}
 
       {/* Two-Column Dashboard Grid */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-7">
         {/* Left Column: Charcoal Player & 60-Bar Pause-Aligned Waveform */}
         <div className="lg:col-span-6">
           <MediaPlayer
             mediaRef={mediaRef}
             mediaUrl={mediaUrl}
+            fileName={mediaFileName}
             isVideo={isVideo}
             isPlaying={isPlaying}
             isRecording={isRecording}
@@ -266,10 +394,15 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Bottom Full-Width Coaching Suggestion Banner */}
-      <div className="rounded-xl bg-[#E4E9D3] px-5 py-3.5 text-sm leading-relaxed text-[#242424] sm:text-base">
-        <span className="font-bold text-[#A8381B]">Suggestion: </span>
-        <span>{analysis.suggestion}</span>
+      {/* Bottom Full-Width Director's Insight Suggestion Card */}
+      <div className="flex items-start gap-3 rounded-2xl border border-[#DCE1CD] border-l-4 border-l-[#A8381B] bg-[#E4E9D3]/85 px-5 py-4 text-sm leading-relaxed text-[#242424] shadow-card sm:text-base">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#A8381B]/12 text-[#A8381B]">
+          <Lightbulb className="h-4 w-4" />
+        </span>
+        <div>
+          <span className="font-bold text-[#A8381B]">Coach Suggestion: </span>
+          <span>{analysis.suggestion}</span>
+        </div>
       </div>
 
       {/* Step 3.1 & 3.3: Script Enhancement, AI Practice Coach & Before/After Report Tabs */}
