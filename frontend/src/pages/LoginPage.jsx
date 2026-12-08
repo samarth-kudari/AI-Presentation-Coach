@@ -116,9 +116,9 @@ export default function LoginPage({ onAuthSuccess }) {
   ];
 
   return (
-    <div className="animate-studio-in grid grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:items-stretch lg:gap-8">
+    <div className="animate-studio-in grid w-full flex-1 grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:items-stretch lg:gap-10 lg:px-12 lg:py-10">
       {/* Left Studio Editorial Showcase */}
-      <section className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-6 shadow-card lg:col-span-5">
+      <section className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-6 shadow-card lg:col-span-6 lg:p-8">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2563EB] shadow-sm">
             <Mic className="h-3.5 w-3.5 animate-studio-float text-[#EF4444]" />
@@ -175,8 +175,8 @@ export default function LoginPage({ onAuthSuccess }) {
       </section>
 
       {/* Right Accessible Auth Card */}
-      <section className="flex items-center justify-center lg:col-span-7">
-        <div className="animate-studio-pop w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-card sm:p-8">
+      <section className="flex items-center justify-center lg:col-span-6">
+        <div className="animate-studio-pop w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-card sm:p-8 lg:p-10">
           <div className="mb-5">
             <h2 className="font-display text-xl font-extrabold text-[#0F172A] sm:text-2xl">
               {mode === "login" ? "Welcome back, Speaker!" : "Grab your stage pass"}

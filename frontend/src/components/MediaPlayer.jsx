@@ -78,7 +78,7 @@ export default function MediaPlayer({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative flex h-64 w-full flex-col justify-between overflow-hidden rounded-2xl border bg-[#0F172A] p-4 text-white shadow-card transition ${
+      className={`relative flex h-64 w-full flex-col justify-between overflow-hidden rounded-2xl border bg-[#0F172A] p-4 text-white shadow-card transition sm:h-72 lg:h-80 ${
         isDraggingFile
           ? "border-2 border-dashed border-[#60A5FA] ring-4 ring-[#2563EB]/35"
           : "border-[#1E293B]"

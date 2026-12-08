@@ -261,7 +261,7 @@ export default function Dashboard({ user }) {
   ];
 
   return (
-    <div className="animate-studio-in space-y-6 p-5 sm:p-8">
+    <div className="animate-studio-in flex w-full flex-1 flex-col space-y-6 px-4 py-5 sm:px-6 lg:px-10 lg:py-7">
       {/* Compact Studio Welcome Header & Telemetry Strip */}
       <div className="no-print space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
