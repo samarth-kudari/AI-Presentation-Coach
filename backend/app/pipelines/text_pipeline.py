@@ -228,7 +228,8 @@ def _transcribe_offline(
         recognizer = sr.Recognizer()
         try:
             with sr.AudioFile(str(audio_path)) as audio_source:
-                audio_data = recognizer.record(audio_source)
+                # Cap fallback chunk at 45s so Google Free Speech API stays fast & within size limits
+                audio_data = recognizer.record(audio_source, duration=45)
             text = recognizer.recognize_google(audio_data)
             return {
                 "transcript": text.strip(),

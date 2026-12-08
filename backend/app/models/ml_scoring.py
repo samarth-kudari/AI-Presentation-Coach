@@ -622,10 +622,16 @@ def predict_presentation(
             audio_path=std_wav_path,
             use_online_asr=use_online_asr,
         )
-        # Recompute WPM with resolved ASR transcript if caller did not supply a transcript
+        # Recompute WPM directly with resolved ASR transcript (avoids re-extracting audio twice)
         resolved_transcript = text_res["transcript"]
         if not transcript and resolved_transcript:
-            audio_res = extract_audio_features(std_wav_path, transcript=resolved_transcript)
+            effective_sec = (
+                audio_res["active_speech_sec"]
+                if audio_res["active_speech_sec"] > 0.2
+                else audio_res["total_duration_sec"]
+            )
+            if effective_sec > 0.0:
+                audio_res["wpm"] = round((len(resolved_transcript.split()) / effective_sec) * 60.0, 2)
 
         # Prefer exact word-timestamp >1.2s silence gaps from AssemblyAI/Groq when available
         word_pauses = text_res.get("long_pauses") or []

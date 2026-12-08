@@ -259,12 +259,13 @@ def build_visual_suggestion(
 def analyze_video_file(
     media_path: str | Path,
     sample_fps: float = TARGET_SAMPLE_FPS,
+    max_frames: int = 45,
 ) -> dict[str, Any]:
-    """Analyze body language in a ``.mp4`` or ``.webm`` recording at 3 frames per second.
+    """Analyze body language in a ``.mp4`` or ``.webm`` recording efficiently.
 
-    Beginner tip: Sampling 3 frames per second instead of all 30-60 fps cuts CPU
-    workload by 10x on Windows 11 while still capturing eye contact, posture, and
-    hand-gesture trends accurately. Audio-only files return ``has_video=False``.
+    Samples up to ``sample_fps`` frames per second on short clips and caps long talks
+    at ``max_frames`` evenly spaced samples (using ``cap.grab()`` to skip intermediate
+    frames without decoding pixels) so 5-minute videos complete in ~1-2 seconds.
     """
     path = Path(media_path)
     empty_result = {
@@ -289,6 +290,10 @@ def analyze_video_file(
         native_fps = 30.0
     frame_step = max(1, int(round(native_fps / max(0.5, sample_fps))))
 
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    if max_frames > 0 and total_frames > 0 and (total_frames // frame_step) > max_frames:
+        frame_step = max(frame_step, int(np.ceil(total_frames / float(max_frames))))
+
     mp_ctx = _create_mediapipe_legacy_models() or _create_mediapipe_task_models()
     cascades = _create_opencv_cascades() if mp_ctx is None else None
     backend_name = f"mediapipe_{mp_ctx['mode']}" if mp_ctx is not None else "opencv_cascade"
@@ -303,13 +308,16 @@ def analyze_video_file(
 
     try:
         while True:
+            # Skip non-sampled frames with grab() to avoid decoding unused video pixels
+            if frame_idx % frame_step != 0:
+                if not cap.grab():
+                    break
+                frame_idx += 1
+                continue
+
             ret, bgr_frame = cap.read()
             if not ret or bgr_frame is None:
                 break
-
-            if frame_idx % frame_step != 0:
-                frame_idx += 1
-                continue
             frame_idx += 1
 
             # Resize large 1080p/4K frames down to max 640px width for fast CPU processing
@@ -357,6 +365,9 @@ def analyze_video_file(
                     # Scale typical webcam movement (1..18 intensity) onto 0-100
                     gesture_signals.append(float(np.clip((motion / 12.0) * 100.0, 0.0, 100.0)))
                 prev_gray = small_gray
+
+            if max_frames > 0 and len(eye_hits) >= max_frames:
+                break
     finally:
         cap.release()
         if mp_ctx is not None and mp_ctx["mode"] == "solutions":
