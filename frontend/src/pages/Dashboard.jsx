@@ -43,6 +43,7 @@ export default function Dashboard({ user }) {
   // Upload & recording status state
   const [isRecording, setIsRecording] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
 
   // DOM & recorder refs (mutable references that do not trigger re-renders)
@@ -96,9 +97,12 @@ export default function Dashboard({ user }) {
     setMediaUrl(nextUrl);
     setIsVideo(treatAsVideo);
     setIsAnalyzing(true);
+    setUploadProgress({ pct: 0, loadedMb: "0.0", totalMb: (fileOrBlob.size / (1024 * 1024)).toFixed(1) });
 
     try {
-      const apiResult = await analyzeRecording(fileOrBlob, filename);
+      const apiResult = await analyzeRecording(fileOrBlob, filename, "", (prog) => {
+        setUploadProgress(prog);
+      });
       setAnalysis(apiResult);
       // Lock the first real recording as Attempt 1, and store subsequent ones as Attempt 2
       setAttempt1((prev) => {
@@ -111,10 +115,11 @@ export default function Dashboard({ user }) {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Could not reach the backend at http://127.0.0.1:8000. Make sure Uvicorn is running."
+          "Could not reach the backend server. Please check your connection and try again."
       );
     } finally {
       setIsAnalyzing(false);
+      setUploadProgress(null);
     }
   };
 
@@ -374,6 +379,7 @@ export default function Dashboard({ user }) {
             isPlaying={isPlaying}
             isRecording={isRecording}
             isAnalyzing={isAnalyzing}
+            uploadProgress={uploadProgress}
             currentTime={currentTime}
             duration={duration}
             onTogglePlay={handleTogglePlay}

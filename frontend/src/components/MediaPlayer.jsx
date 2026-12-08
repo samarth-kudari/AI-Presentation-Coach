@@ -27,6 +27,7 @@ export default function MediaPlayer({
   isPlaying,
   isRecording,
   isAnalyzing,
+  uploadProgress = null,
   currentTime,
   duration,
   onTogglePlay,
@@ -180,11 +181,25 @@ export default function MediaPlayer({
       {/* Centered White Play / Pause Triangle Button with Subtle Stage Ring */}
       <div className="relative z-10 flex flex-1 items-center justify-center">
         {isAnalyzing ? (
-          <div className="animate-studio-pop flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-5 py-3.5 text-center backdrop-blur-sm">
-            <Loader2 className="h-8 w-8 animate-spin text-[#60A5FA]" />
-            <span className="text-xs font-semibold text-[#F8FAFC]">
-              Listening closely &amp; scoring your vibe...
-            </span>
+          <div className="animate-studio-pop flex w-64 flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/75 px-5 py-3.5 text-center backdrop-blur-sm">
+            <Loader2 className="h-7 w-7 animate-spin text-[#60A5FA]" />
+            {uploadProgress && uploadProgress.pct < 100 ? (
+              <>
+                <span className="text-xs font-semibold text-[#F8FAFC]">
+                  Uploading: {uploadProgress.pct}% ({uploadProgress.loadedMb} / {uploadProgress.totalMb} MB)
+                </span>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-[#2563EB] transition-[width] duration-200"
+                    style={{ width: `${uploadProgress.pct}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-[#F8FAFC]">
+                Listening closely &amp; scoring your vibe...
+              </span>
+            )}
           </div>
         ) : (
           <div className="relative flex items-center justify-center">

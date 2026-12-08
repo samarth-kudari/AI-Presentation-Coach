@@ -63,7 +63,12 @@ export const PREVIEW_ANALYSIS = INITIAL_ANALYSIS;
  *    automatically adds `multipart/form-data; boundary=...` for us.
  * 3. FastAPI returns `{ scores, waveform_bars, audience_reaction, suggestion, ... }`.
  */
-export async function analyzeRecording(fileOrBlob, filename = "recording.webm", transcript = "") {
+export async function analyzeRecording(
+  fileOrBlob,
+  filename = "recording.webm",
+  transcript = "",
+  onProgress = null
+) {
   const formData = new FormData();
   formData.append("file", fileOrBlob, filename);
 
@@ -71,32 +76,61 @@ export async function analyzeRecording(fileOrBlob, filename = "recording.webm", 
     formData.append("transcript", transcript.trim());
   }
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}/api/analyze`, {
-      method: "POST",
-      body: formData,
-    });
-  } catch {
-    throw new Error(
-      "Request timed out or the server is waking up. On the free cloud tier, wait ~30s and retry (clips under 3 minutes analyze fastest)."
-    );
-  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/api/analyze`);
 
-  if (!response.ok) {
-    let errorDetail = `Server returned HTTP ${response.status}`;
-    try {
-      const errJson = await response.json();
-      if (errJson?.detail) {
-        errorDetail = errJson.detail;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === "function") {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        onProgress({
+          pct,
+          loadedMb: (event.loaded / (1024 * 1024)).toFixed(1),
+          totalMb: (event.total / (1024 * 1024)).toFixed(1),
+        });
       }
-    } catch {
-      // Fallback if response body isn't JSON
-    }
-    throw new Error(errorDetail);
-  }
+    };
 
-  return response.json();
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          reject(new Error("Invalid JSON response from analysis server."));
+        }
+      } else {
+        let errorDetail = `Server returned HTTP ${xhr.status}`;
+        try {
+          const errJson = JSON.parse(xhr.responseText);
+          if (errJson?.detail) {
+            errorDetail = errJson.detail;
+          }
+        } catch {
+          // Ignore non-JSON error body
+        }
+        reject(new Error(errorDetail));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new Error(
+          "Upload connection dropped or timed out. Your upload bandwidth to the cloud server may be slow—try a smaller clip (<2 MB), Record Live, or run locally via start_backend.bat."
+        )
+      );
+    };
+
+    xhr.ontimeout = () => {
+      reject(
+        new Error(
+          "Upload timed out on the cloud server. Try a smaller clip (<2 MB) or run the app locally for large multi-minute videos."
+        )
+      );
+    };
+
+    xhr.timeout = 180000;
+    xhr.send(formData);
+  });
 }
 
 /**

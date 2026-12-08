@@ -348,17 +348,8 @@ def standardize_audio_to_16k(input_path: Path, output_path: Path) -> Path:
         _write_pcm16_wav(output_path, resampled, TARGET_SAMPLE_RATE)
         return output_path
 
-    # 2. Try librosa/soundfile when available (handles .mp3, .flac, and some .sph/.wav)
-    try:
-        import librosa  # type: ignore
-
-        samples, _ = librosa.load(str(input_path), sr=TARGET_SAMPLE_RATE, mono=True)
-        _write_pcm16_wav(output_path, samples, TARGET_SAMPLE_RATE)
-        return output_path
-    except Exception:
-        pass
-
-    # 3. Try ffmpeg CLI on PATH or bundled imageio-ffmpeg wheel (handles .mp4, .webm, .sph, .mp3)
+    # 2. Try ffmpeg CLI on PATH or bundled imageio-ffmpeg wheel FIRST for video containers
+    # (avoids importing heavy librosa/numba on 512MB containers just to demux .mp4/.webm)
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         try:
@@ -387,6 +378,16 @@ def standardize_audio_to_16k(input_path: Path, output_path: Path) -> Path:
         if result.returncode == 0 and output_path.exists():
             return output_path
         logger.warning("ffmpeg failed for %s: %s", input_path, result.stderr.strip())
+
+    # 3. Try librosa/soundfile fallback when ffmpeg isn't available
+    try:
+        import librosa  # type: ignore
+
+        samples, _ = librosa.load(str(input_path), sr=TARGET_SAMPLE_RATE, mono=True)
+        _write_pcm16_wav(output_path, samples, TARGET_SAMPLE_RATE)
+        return output_path
+    except Exception:
+        pass
 
     # 4. Pure-Python uncompressed NIST SPHERE (.sph) fallback
     if suffix == ".sph":
