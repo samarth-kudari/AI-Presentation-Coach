@@ -22,6 +22,7 @@ Train models from ``backend/`` with:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import argparse
 import logging
 from collections import Counter
@@ -616,12 +617,17 @@ def predict_presentation(
         std_wav_path = standardize_audio_to_16k(src_path, temp_wav)
 
     try:
-        audio_res = extract_audio_features(std_wav_path, transcript=transcript or None)
-        text_res = extract_text_features(
-            text=transcript,
-            audio_path=std_wav_path,
-            use_online_asr=use_online_asr,
-        )
+        # Run video frame analysis concurrently while audio/ASR processing executes
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            video_future = pool.submit(analyze_video_file, src_path)
+            audio_res = extract_audio_features(std_wav_path, transcript=transcript or None)
+            text_res = extract_text_features(
+                text=transcript,
+                audio_path=std_wav_path,
+                use_online_asr=use_online_asr,
+            )
+            video_res = video_future.result()
+
         # Recompute WPM directly with resolved ASR transcript (avoids re-extracting audio twice)
         resolved_transcript = text_res["transcript"]
         if not transcript and resolved_transcript:
@@ -732,8 +738,7 @@ def predict_presentation(
         )
         used_ml_models = False
 
-    # Run visual body-language analysis when recording contains video frames (.mp4 / video .webm)
-    video_res = analyze_video_file(src_path)
+    # Blend visual body-language engagement computed concurrently above
     if video_res.get("has_video"):
         visual_engagement = (
             0.45 * float(video_res["eye_contact_pct"])

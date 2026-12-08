@@ -71,10 +71,17 @@ export async function analyzeRecording(fileOrBlob, filename = "recording.webm", 
     formData.append("transcript", transcript.trim());
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/analyze`, {
-    method: "POST",
-    body: formData,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/analyze`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch {
+    throw new Error(
+      "Request timed out or the server is waking up. On the free cloud tier, wait ~30s and retry (clips under 3 minutes analyze fastest)."
+    );
+  }
 
   if (!response.ok) {
     let errorDetail = `Server returned HTTP ${response.status}`;

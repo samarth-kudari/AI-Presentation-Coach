@@ -86,9 +86,24 @@ def extract_pyaudio_features(samples: np.ndarray, sample_rate: int = VAD_SAMPLE_
 
     Uses ``pyAudioAnalysis.ShortTermFeatures.feature_extraction`` with a 50 ms
     window and 25 ms step. Returns 54 numeric features (27 means + 27 stds).
+    On recordings longer than 60s, samples 3 evenly spaced 20s windows so CPU
+    and RAM stay bounded on 512MB cloud containers.
     """
     win_samples = max(1, int(round(WINDOW_SEC * sample_rate)))
     step_samples = max(1, int(round(STEP_SEC * sample_rate)))
+
+    max_acoustic_samples = int(60 * sample_rate)
+    if len(samples) > max_acoustic_samples and sample_rate > 0:
+        chunk_len = int(20 * sample_rate)
+        mid_start = max(0, (len(samples) - chunk_len) // 2)
+        end_start = max(0, len(samples) - chunk_len)
+        samples = np.concatenate(
+            [
+                samples[:chunk_len],
+                samples[mid_start : mid_start + chunk_len],
+                samples[end_start:],
+            ]
+        )
 
     # If the clip is shorter than one 50 ms window, pad it safely with zeros
     if len(samples) < win_samples:
