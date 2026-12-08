@@ -39,18 +39,18 @@ export default function WaveformVisualizer({
 
         {hasAudio && hoveredBar ? (
           <span
-            className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+            className={`animate-studio-pop rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
               hoveredBar.is_long_pause
                 ? "bg-[#EF4444]/15 text-[#DC2626]"
                 : "bg-[#2563EB]/15 text-[#1D4ED8]"
             }`}
           >
             {hoveredBar.timestamp?.toFixed(1)}s ·{" "}
-            {hoveredBar.is_long_pause ? "Long Pause" : "Speech"}
+            {hoveredBar.is_long_pause ? "Long Pause Caught" : "Clean Flow"}
           </span>
         ) : (
           <span className="text-[#64748B]">
-            {hasAudio ? "Click any bar to jump" : "Awaiting recording"}
+            {hasAudio ? "Click any bar to jump right there" : "Your voice wave will dance here"}
           </span>
         )}
       </div>
@@ -96,14 +96,14 @@ export default function WaveformVisualizer({
               }
               aria-label={`Jump to ${bar.timestamp?.toFixed(1)} seconds`}
               style={{ height: `${heightPct}%` }}
-              className={`min-w-[2px] flex-1 rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              className={`min-w-[2px] flex-1 origin-bottom rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 !hasAudio
                   ? "cursor-default bg-[#94A3B8]/40"
                   : isPause
-                    ? "bg-[#EF4444] hover:brightness-110"
+                    ? "bg-[#EF4444] hover:scale-y-110 hover:brightness-110"
                     : barPassed
-                      ? "bg-[#2563EB]"
-                      : "bg-[#2563EB]/60 hover:bg-[#2563EB]"
+                      ? "bg-[#2563EB] hover:scale-y-110"
+                      : "bg-[#2563EB]/60 hover:scale-y-110 hover:bg-[#2563EB]"
               }`}
             />
           );

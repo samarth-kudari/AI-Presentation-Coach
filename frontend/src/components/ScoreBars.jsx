@@ -6,15 +6,15 @@ import { Gauge, Sparkles, Users } from "lucide-react";
  */
 function getScoreBadge(value) {
   if (value <= 0) {
-    return { text: "Ready", classes: "bg-[#F1F5F9] text-[#475569]" };
+    return { text: "Warming Up", classes: "bg-[#F1F5F9] text-[#475569]" };
   }
   if (value >= 80) {
-    return { text: "Strong", classes: "bg-[#2563EB]/15 text-[#1D4ED8]" };
+    return { text: "Showstopper!", classes: "bg-[#2563EB]/15 text-[#1D4ED8]" };
   }
   if (value >= 55) {
-    return { text: "Good", classes: "bg-[#F59E0B]/15 text-[#B45309]" };
+    return { text: "Crowd Pleaser", classes: "bg-[#F59E0B]/15 text-[#B45309]" };
   }
-  return { text: "Needs Focus", classes: "bg-[#EF4444]/12 text-[#DC2626]" };
+  return { text: "Keep Practicing", classes: "bg-[#EF4444]/12 text-[#DC2626]" };
 }
 
 /**
@@ -28,7 +28,7 @@ export default function ScoreBars({ scores }) {
     {
       key: "expressiveness",
       label: "Expressiveness",
-      subtitle: "Vocal warmth & facial energy",
+      subtitle: "Vocal sparkle & stage energy",
       icon: Sparkles,
       value: Math.round(scores?.expressiveness ?? 0),
       fillColor: "#EF4444",
@@ -36,7 +36,7 @@ export default function ScoreBars({ scores }) {
     {
       key: "audience_enjoyment",
       label: "Audience Enjoyment",
-      subtitle: "Room engagement prediction",
+      subtitle: "How hooked the crowd feels",
       icon: Users,
       value: Math.round(scores?.audience_enjoyment ?? 0),
       fillColor: "#2563EB",
@@ -44,7 +44,7 @@ export default function ScoreBars({ scores }) {
     {
       key: "clarity_pace",
       label: "Clarity & Pace",
-      subtitle: "Speed stability & pause control",
+      subtitle: "Crisp speed & breathing room",
       icon: Gauge,
       value: Math.round(scores?.clarity_pace ?? 0),
       fillColor: "#EF4444",
@@ -55,9 +55,9 @@ export default function ScoreBars({ scores }) {
     <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569]">
-          Performance Scores
+          Performance Scorecard
         </h2>
-        <span className="text-[11px] font-medium text-[#64748B]">0 – 100 Scale</span>
+        <span className="text-[11px] font-medium text-[#64748B]">Out of 100</span>
       </div>
 
       <div className="space-y-2.5">
@@ -69,12 +69,12 @@ export default function ScoreBars({ scores }) {
           return (
             <div
               key={row.key}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5"
+              className="group rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:shadow-sm"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
                     style={{
                       backgroundColor: `${row.fillColor}18`,
                       color: row.fillColor,

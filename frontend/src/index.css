@@ -46,12 +46,12 @@ body {
   border-color: #2563EB;
 }
 
-/* Compositor-only subtle animations guarded by prefers-reduced-motion */
+/* Compositor-only subtle & playful animations guarded by prefers-reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes studioFadeUp {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
@@ -59,8 +59,98 @@ body {
     }
   }
 
+  @keyframes studioPop {
+    0% {
+      opacity: 0;
+      transform: scale(0.95) translateY(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes studioFloat {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes eqBounce {
+    0%, 100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes stagePing {
+    0% {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    75%, 100% {
+      opacity: 0;
+      transform: scale(1.42);
+    }
+  }
+
+  @keyframes typingBounce {
+    0%, 80%, 100% {
+      opacity: 0.4;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-4px);
+    }
+  }
+
   .animate-studio-in {
-    animation: studioFadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: studioFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-studio-pop {
+    animation: studioPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .animate-studio-float {
+    animation: studioFloat 3.2s ease-in-out infinite;
+  }
+
+  .animate-eq-1 {
+    transform-origin: bottom;
+    animation: eqBounce 700ms ease-in-out infinite;
+  }
+
+  .animate-eq-2 {
+    transform-origin: bottom;
+    animation: eqBounce 700ms ease-in-out 180ms infinite;
+  }
+
+  .animate-eq-3 {
+    transform-origin: bottom;
+    animation: eqBounce 700ms ease-in-out 360ms infinite;
+  }
+
+  .animate-stage-ping {
+    animation: stagePing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .animate-typing-1 {
+    animation: typingBounce 1s ease-in-out infinite;
+  }
+
+  .animate-typing-2 {
+    animation: typingBounce 1s ease-in-out 150ms infinite;
+  }
+
+  .animate-typing-3 {
+    animation: typingBounce 1s ease-in-out 300ms infinite;
   }
 }
 

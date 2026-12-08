@@ -17,15 +17,15 @@ import ComparisonReport from "./ComparisonReport.jsx";
 import { chatPractice, enhanceScript, generateDemo } from "../services/api.js";
 
 const STUDIO_TABS = [
-  { id: "enhance", label: "Script Enhancement", icon: Sparkles },
-  { id: "practice", label: "AI Practice Coach", icon: MessageSquare },
-  { id: "report", label: "Before & After Report", icon: BarChart3 },
+  { id: "enhance", label: "Script Glow-Up", icon: Sparkles },
+  { id: "practice", label: "AI Q&A Sparring", icon: MessageSquare },
+  { id: "report", label: "Scorecard & PDF", icon: BarChart3 },
 ];
 
 const STARTER_PROMPTS = [
-  "Ask me a tough audience follow-up question.",
-  "Challenge how clear my opening hook is.",
-  "Test if my conclusion leaves a lasting takeaway.",
+  "Hit me with a tough audience question!",
+  "Does my opening hook grab attention?",
+  "Challenge the clarity of my ending takeaway.",
 ];
 
 /**
@@ -36,7 +36,7 @@ function HighlightedEnhancedScript({ text }) {
   if (!text) {
     return (
       <p className="text-sm italic text-[#475569]">
-        Click &ldquo;Enhance My Script&rdquo; to generate a polished version with pause and emphasis cues.
+        Tap &ldquo;Polish My Script&rdquo; to swap out filler words for punchy pause and emphasis cues!
       </p>
     );
   }
@@ -276,9 +276,9 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-[#475569]">
-              Polish your transcript with filler cleanup and{" "}
-              <span className="font-semibold text-[#EF4444]">[PAUSE 1.5s]</span> /{" "}
-              <span className="font-semibold text-[#2563EB]">[EMPHASIS]</span> delivery cues.
+              Swap out &ldquo;um&rdquo;s for pro{" "}
+              <span className="font-semibold text-[#EF4444]">[PAUSE 1.5s]</span> beats and{" "}
+              <span className="font-semibold text-[#2563EB]">[EMPHASIS]</span> punchlines.
             </p>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -286,17 +286,17 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 type="button"
                 disabled={isEnhancing}
                 onClick={handleEnhanceClick}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#EF4444] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#EF4444] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#DC2626] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isEnhancing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Enhancing...
+                    Polishing...
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    Enhance My Script
+                    Polish My Script
                   </>
                 )}
               </button>
@@ -305,17 +305,17 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 type="button"
                 disabled={isGeneratingDemo || !(enhancedResult?.enhanced_script || draftTranscript?.trim())}
                 onClick={handleGenerateDemo}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isGeneratingDemo ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Generating...
+                    Voicing Demo...
                   </>
                 ) : (
                   <>
                     <Volume2 className="h-4 w-4" />
-                    Generate Improved Demo
+                    Hear AI Demo Voice
                   </>
                 )}
               </button>
@@ -426,20 +426,20 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-[#475569]">
-              Rehearse answering realistic audience questions generated from your talk.
+              Spar with realistic audience Q&amp;A before the real room puts you on the spot.
             </p>
             <button
               type="button"
               disabled={isChatting}
               onClick={() => handleSendChat("")}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-60"
             >
               {isChatting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <MessageSquare className="h-4 w-4" />
               )}
-              {chatMessages.length === 0 ? "Start Audience Q&A" : "Ask Another Question"}
+              {chatMessages.length === 0 ? "Start Live Q&A" : "Ask Another Question"}
             </button>
           </div>
 
@@ -451,9 +451,12 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
 
           <div className="max-h-72 min-h-[190px] space-y-3 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
             {chatMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 text-center">
-                <p className="text-sm italic text-[#475569]">
-                  Click &ldquo;Start Audience Q&amp;A&rdquo; above or pick a starter prompt:
+              <div className="flex flex-col items-center justify-center py-5 text-center">
+                <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB] animate-studio-float">
+                  <Bot className="h-5 w-5" />
+                </span>
+                <p className="text-sm font-medium text-[#475569]">
+                  Ready to warm up? Tap &ldquo;Start Live Q&amp;A&rdquo; or pick a challenge:
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   {STARTER_PROMPTS.map((promptText) => (
@@ -462,7 +465,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                       type="button"
                       disabled={isChatting}
                       onClick={() => handleSendChat(promptText)}
-                      className="rounded-full border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50"
+                      className="rounded-full border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs font-medium text-[#0F172A] transition duration-150 hover:-translate-y-0.5 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50"
                     >
                       {promptText}
                     </button>
@@ -470,38 +473,55 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 </div>
               </div>
             ) : (
-              chatMessages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-end gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  {msg.role !== "user" && (
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E293B] text-white"
-                      aria-hidden="true"
-                    >
-                      <Bot className="h-3.5 w-3.5" />
-                    </span>
-                  )}
+              <>
+                {chatMessages.map((msg, idx) => (
                   <div
-                    className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                      msg.role === "user"
-                        ? "rounded-br-sm bg-[#2563EB] text-white"
-                        : "rounded-bl-sm border border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A]"
+                    key={idx}
+                    className={`animate-studio-pop flex items-end gap-2 ${
+                      msg.role === "user" ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {msg.content}
-                  </div>
-                  {msg.role === "user" && (
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB]/15 text-[#2563EB]"
-                      aria-hidden="true"
+                    {msg.role !== "user" && (
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E293B] text-white"
+                        aria-hidden="true"
+                      >
+                        <Bot className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                    <div
+                      className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        msg.role === "user"
+                          ? "rounded-br-sm bg-[#2563EB] text-white"
+                          : "rounded-bl-sm border border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A]"
+                      }`}
                     >
-                      <User className="h-3.5 w-3.5" />
+                      {msg.content}
+                    </div>
+                    {msg.role === "user" && (
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB]/15 text-[#2563EB]"
+                        aria-hidden="true"
+                      >
+                        <User className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </div>
+                ))}
+
+                {isChatting && (
+                  <div className="flex items-end gap-2 justify-start" aria-live="polite">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E293B] text-white">
+                      <Bot className="h-3.5 w-3.5" />
                     </span>
-                  )}
-                </div>
-              ))
+                    <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-typing-1" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-typing-2" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-typing-3" />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 

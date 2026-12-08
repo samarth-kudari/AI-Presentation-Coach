@@ -50,21 +50,21 @@ export default function App() {
       <div className="print-report-root w-full max-w-6xl overflow-hidden rounded-2xl border-2 border-[#1E293B] bg-[#F8FAFC] shadow-studio">
         {/* Desktop Window Title Bar */}
         <header className="relative flex h-12 items-center justify-between border-b border-[#0F172A] bg-[#1E293B] px-4 sm:px-5">
-          {/* 3 Vibrant Studio Window Dots + Studio Tag on the Left */}
+          {/* 3 Vibrant Studio Window Dots + Animated Stage Badge on the Left */}
           <div className="no-print flex items-center gap-3">
             <div className="flex items-center gap-2" aria-hidden="true">
-              <span className="h-3 w-3 rounded-full bg-[#EF4444] shadow-inner" />
-              <span className="h-3 w-3 rounded-full bg-[#F59E0B] shadow-inner" />
-              <span className="h-3 w-3 rounded-full bg-[#38BDF8] shadow-inner" />
+              <span className="h-3 w-3 rounded-full bg-[#EF4444] shadow-inner transition-transform hover:scale-125" />
+              <span className="h-3 w-3 rounded-full bg-[#F59E0B] shadow-inner transition-transform hover:scale-125" />
+              <span className="h-3 w-3 rounded-full bg-[#38BDF8] shadow-inner transition-transform hover:scale-125" />
             </div>
-            <span className="hidden items-center gap-1 rounded-full bg-[#2563EB]/25 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#DBEAFE] md:inline-flex">
-              <Sparkles className="h-3 w-3" />
-              Studio
+            <span className="hidden items-center gap-1.5 rounded-full bg-[#2563EB]/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#DBEAFE] md:inline-flex">
+              <Sparkles className="h-3 w-3 animate-studio-float text-[#60A5FA]" />
+              Stage Studio
             </span>
           </div>
 
-          {/* Centered Editorial Display Title */}
-          <h1 className="pointer-events-none absolute inset-x-0 text-center font-display text-base font-bold tracking-tight text-white sm:text-lg">
+          {/* Centered Expressive Display Title */}
+          <h1 className="pointer-events-none absolute inset-x-0 text-center font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
             AI Presentation Coach
           </h1>
 

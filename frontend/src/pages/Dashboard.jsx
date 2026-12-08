@@ -233,28 +233,28 @@ export default function Dashboard({ user }) {
     {
       label: "Speaking Pace",
       value: `${Math.round(analysis.wpm ?? 0)} WPM`,
-      hint: "Target 120–150 WPM",
+      hint: "Sweet spot: 120–150 WPM",
       icon: Timer,
       accent: "#2563EB",
     },
     {
-      label: "Filler Words",
+      label: "Filler Radar",
       value: `${fillerTotal}`,
-      hint: "um · uh · like · basically",
+      hint: "Watching um, uh, like & basically",
       icon: MessageSquareWarning,
       accent: fillerTotal > 3 ? "#EF4444" : "#2563EB",
     },
     {
-      label: "Long Pauses (>1.2s)",
+      label: "Pause Tracker",
       value: `${pauseCount}`,
-      hint: "Highlighted on waveform",
+      hint: "Long pauses (>1.2s) flagged",
       icon: Activity,
       accent: pauseCount > 0 ? "#EF4444" : "#475569",
     },
     {
-      label: "Visual Presence",
+      label: "Stage Presence",
       value: visualPresenceValue,
-      hint: visualMetrics ? "Eye contact & posture" : "Upload .mp4 for video CV",
+      hint: visualMetrics ? "Eye contact & posture poise" : "Drop .mp4 for video poise",
       icon: Eye,
       accent: "#1E293B",
     },
@@ -266,16 +266,16 @@ export default function Dashboard({ user }) {
       <div className="no-print space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
-              Rehearsal Workspace{user?.full_name ? ` · ${user.full_name}` : ""}
+            <p className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">
+              Stage Check{user?.full_name ? ` · Welcome, ${user.full_name}` : ""}
             </p>
-            <h2 className="font-display text-lg font-bold text-[#0F172A] sm:text-xl">
-              Delivery &amp; Audience Telemetry
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A] sm:text-xl">
+              Your Live Delivery Pulse
             </h2>
           </div>
 
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold shadow-sm transition ${
               isAnalyzing
                 ? "bg-[#F59E0B]/15 text-[#B45309]"
                 : isRecording
@@ -285,25 +285,42 @@ export default function Dashboard({ user }) {
                     : "bg-[#EFF6FF] text-[#1E40AF]"
             }`}
           >
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{
-                backgroundColor: isAnalyzing
-                  ? "#F59E0B"
-                  : isRecording
-                    ? "#EF4444"
+            {isRecording || isPlaying ? (
+              <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
+                <span
+                  className="h-3 w-0.5 rounded-full animate-eq-1"
+                  style={{ backgroundColor: isRecording ? "#EF4444" : "#2563EB" }}
+                />
+                <span
+                  className="h-3 w-0.5 rounded-full animate-eq-2"
+                  style={{ backgroundColor: isRecording ? "#EF4444" : "#2563EB" }}
+                />
+                <span
+                  className="h-3 w-0.5 rounded-full animate-eq-3"
+                  style={{ backgroundColor: isRecording ? "#EF4444" : "#2563EB" }}
+                />
+              </span>
+            ) : (
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{
+                  backgroundColor: isAnalyzing
+                    ? "#F59E0B"
                     : hasAnalysisData
                       ? "#2563EB"
                       : "#64748B",
-              }}
-            />
+                }}
+              />
+            )}
             {isAnalyzing
-              ? "Analyzing Recording"
+              ? "Crunching Your Take..."
               : isRecording
-                ? "Microphone Live"
-                : hasAnalysisData
-                  ? "Analysis Complete"
-                  : "Ready for Upload or Mic"}
+                ? "Mic is Hot — You're On!"
+                : isPlaying
+                  ? "Playing Your Take"
+                  : hasAnalysisData
+                    ? "Bravo! Breakdown Ready"
+                    : "Stage Ready — Hit Record or Drop a Clip"}
           </span>
         </div>
 
@@ -312,14 +329,14 @@ export default function Dashboard({ user }) {
           {telemetryCards.map(({ label, value, hint, icon: Icon, accent }) => (
             <div
               key={label}
-              className="rounded-2xl border border-[#E2E8F0] bg-white px-3.5 py-3 shadow-card"
+              className="group rounded-2xl border border-[#E2E8F0] bg-white px-3.5 py-3 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-[#2563EB]/35 hover:shadow-md"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                   {label}
                 </span>
                 <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
                   style={{ backgroundColor: `${accent}18`, color: accent }}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -395,12 +412,12 @@ export default function Dashboard({ user }) {
       </div>
 
       {/* Bottom Full-Width Director's Insight Suggestion Card */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#BFDBFE] border-l-4 border-l-[#EF4444] bg-[#EFF6FF] px-5 py-4 text-sm leading-relaxed text-[#0F172A] shadow-card sm:text-base">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EF4444]/12 text-[#EF4444]">
-          <Lightbulb className="h-4 w-4" />
+      <div className="animate-studio-pop flex items-start gap-3 rounded-2xl border border-[#BFDBFE] border-l-4 border-l-[#EF4444] bg-[#EFF6FF] px-5 py-4 text-sm leading-relaxed text-[#0F172A] shadow-card sm:text-base">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EF4444]/12 text-[#EF4444]">
+          <Lightbulb className="h-4 w-4 animate-studio-float" />
         </span>
         <div>
-          <span className="font-bold text-[#EF4444]">Coach Suggestion: </span>
+          <span className="font-bold text-[#EF4444]">Coach Tip: </span>
           <span>{analysis.suggestion}</span>
         </div>
       </div>

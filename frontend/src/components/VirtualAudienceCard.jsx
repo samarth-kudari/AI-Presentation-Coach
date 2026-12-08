@@ -70,11 +70,11 @@ export default function VirtualAudienceCard({
       {/* Header + Live Count Pills + 2D / 3D Pill Toggle */}
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-[#EF4444] sm:text-base">
-            Virtual audience reaction
+          <h2 className="font-display text-sm font-extrabold text-[#EF4444] sm:text-base">
+            Live Crowd Vibe
           </h2>
           <p className="mt-0.5 text-[11px] font-medium text-[#475569]">
-            {counts.attentive} Attentive · {counts.neutral} Neutral · {counts.distracted} Distracted
+            {counts.attentive} Hooked · {counts.neutral} Listening · {counts.distracted} Drifting
           </p>
         </div>
 
@@ -86,26 +86,26 @@ export default function VirtualAudienceCard({
           <button
             type="button"
             onClick={() => setViewMode("2d")}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               viewMode === "2d"
                 ? "bg-[#1E293B] text-white shadow-sm"
                 : "text-[#0F172A] hover:text-[#2563EB]"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            2D View
+            2D Room
           </button>
           <button
             type="button"
             onClick={() => setViewMode("3d")}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               viewMode === "3d"
                 ? "bg-[#1E293B] text-white shadow-sm"
                 : "text-[#0F172A] hover:text-[#2563EB]"
             }`}
           >
             <Box className="h-3.5 w-3.5" />
-            3D Room
+            3D Stage
           </button>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function VirtualAudienceCard({
             return (
               <div
                 key={idx}
-                className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-2 transition hover:border-[#2563EB]/45"
+                className="group flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-2 transition duration-200 hover:-translate-y-1 hover:border-[#2563EB]/45 hover:shadow-sm"
               >
                 <PersonSilhouette
                   color={style.color}

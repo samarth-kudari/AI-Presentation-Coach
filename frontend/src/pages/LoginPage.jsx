@@ -100,18 +100,18 @@ export default function LoginPage({ onAuthSuccess }) {
   const highlights = [
     {
       icon: AudioLines,
-      title: "Multimodal Speech & Pace",
-      desc: "Tracks WPM, long pauses, filler words, and vocal expressiveness.",
+      title: "Pace, Pitch & Pause Radar",
+      desc: "Spots nervous rush, catches filler words, and maps your vocal flow.",
     },
     {
       icon: Users,
-      title: "2D & 3D Virtual Audience",
-      desc: "Watch live attentive, neutral, and distracted room reactions.",
+      title: "Live 2D & 3D Crowd Vibe",
+      desc: "Watch 8 virtual listeners react in real time to your delivery energy.",
     },
     {
       icon: Sparkles,
-      title: "AI Script & Demo Coach",
-      desc: "Google Hydrogen feedback, improved rewrite, and before/after PDF.",
+      title: "Mic-Drop Script Polish",
+      desc: "Turns rough drafts into punchy cues + an AI voiceover demo.",
     },
   ];
 
@@ -120,25 +120,28 @@ export default function LoginPage({ onAuthSuccess }) {
       {/* Left Studio Editorial Showcase */}
       <section className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-6 shadow-card lg:col-span-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
-            <Mic className="h-3.5 w-3.5" />
-            Voice · Vision · AI Coach
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2563EB] shadow-sm">
+            <Mic className="h-3.5 w-3.5 animate-studio-float text-[#EF4444]" />
+            Your Stage Rehearsal Studio
           </span>
 
-          <h2 className="mt-4 font-display text-2xl font-bold leading-snug text-[#0F172A] sm:text-3xl">
-            Rehearse clearly before the room goes quiet.
+          <h2 className="mt-4 font-display text-2xl font-extrabold leading-tight text-[#0F172A] sm:text-3xl">
+            Turn every rehearsal into a{" "}
+            <span className="bg-gradient-to-r from-[#2563EB] to-[#EF4444] bg-clip-text text-transparent">
+              standing ovation.
+            </span>
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
-            Record live or upload a talk to measure pacing, delivery warmth, and visual presence in one focused studio.
+            Speak out loud, dodge pesky &ldquo;um&rdquo;s, win over a virtual room, and watch your confidence soar before the real talk!
           </p>
 
           <ul className="mt-6 space-y-3">
             {highlights.map(({ icon: Icon, title, desc }) => (
               <li
                 key={title}
-                className="flex items-start gap-3 rounded-xl border border-[#DBEAFE] bg-white p-3 shadow-sm"
+                className="group flex items-start gap-3 rounded-xl border border-[#DBEAFE] bg-white p-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#2563EB]/40 hover:shadow-md"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/12 text-[#2563EB]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/12 text-[#2563EB] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6">
                   <Icon className="h-4 w-4" />
                 </span>
                 <div>
@@ -151,21 +154,21 @@ export default function LoginPage({ onAuthSuccess }) {
         </div>
 
         {/* Instant Free Demo Guest Card */}
-        <div className="mt-6 rounded-xl border border-[#FECACA] bg-white p-4 shadow-sm">
+        <div className="mt-6 rounded-xl border border-[#FECACA] bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-[#0F172A]">Want a quick walkthrough?</p>
+              <p className="text-xs font-bold text-[#0F172A]">Ready to jump right in?</p>
               <p className="mt-0.5 text-[11px] text-[#475569]">
-                Jump straight into the studio with no sign-up required.
+                Take the mic instantly—zero sign-up required!
               </p>
             </div>
             <button
               type="button"
               onClick={handleDemoGuest}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
+              className="group inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#DC2626] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
             >
-              <span>Demo Guest</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>Try Stage Demo</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>
@@ -173,13 +176,15 @@ export default function LoginPage({ onAuthSuccess }) {
 
       {/* Right Accessible Auth Card */}
       <section className="flex items-center justify-center lg:col-span-7">
-        <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-card sm:p-8">
+        <div className="animate-studio-pop w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-card sm:p-8">
           <div className="mb-5">
-            <h2 className="font-display text-xl font-bold text-[#0F172A] sm:text-2xl">
-              {mode === "login" ? "Welcome back" : "Create your studio account"}
+            <h2 className="font-display text-xl font-extrabold text-[#0F172A] sm:text-2xl">
+              {mode === "login" ? "Welcome back, Speaker!" : "Grab your stage pass"}
             </h2>
             <p className="mt-1 text-xs text-[#475569]">
-              Private presentation history & personalized coaching feedback.
+              {mode === "login"
+                ? "Pick up right where your last rehearsal left off."
+                : "Save your takes, track your glow-up, and spar with AI Q&A."}
             </p>
           </div>
 
@@ -348,10 +353,10 @@ export default function LoginPage({ onAuthSuccess }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{mode === "login" ? "Sign In" : "Create Free Account"}</span>
+              <span>{mode === "login" ? "Step Onto the Stage" : "Claim My Stage Pass"}</span>
             </button>
           </form>
         </div>

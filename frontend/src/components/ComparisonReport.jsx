@@ -198,15 +198,17 @@ export default function ComparisonReport({
       </div>
 
       {/* Overall Readiness Summary Pill Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3">
+      <div className="animate-studio-pop flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
-            Overall Presentation Readiness
+            Score Glow-Up Summary
           </span>
           <p className="mt-0.5 text-xs text-[#475569]">
             {beforeComposite === 0 && afterComposite === 0
-              ? "Record or upload your first take to establish a before/after baseline."
-              : `Composite average across Expressiveness, Enjoyment, and Clarity & Pace`}
+              ? "Record or upload your first take to lock in your starting baseline!"
+              : afterComposite > beforeComposite
+                ? "Awesome jump! Your rehearsal delivery just leveled up."
+                : "Composite average across Expressiveness, Enjoyment, and Clarity & Pace"}
           </p>
         </div>
         <div className="flex items-center gap-2.5 font-mono text-sm font-bold tabular-nums">
@@ -224,7 +226,7 @@ export default function ComparisonReport({
                 : "bg-[#EF4444]/15 text-[#DC2626]"
             }`}
           >
-            {compositeDelta.text}
+            {afterComposite > beforeComposite ? `Level Up ${compositeDelta.text}` : compositeDelta.text}
           </span>
         </div>
       </div>
@@ -239,7 +241,7 @@ export default function ComparisonReport({
           return (
             <div
               key={m.label}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 shadow-card"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-[#0F172A]">{m.label}</span>

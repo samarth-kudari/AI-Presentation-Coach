@@ -123,14 +123,14 @@ export default function MediaPlayer({
 
       {/* Drag-and-drop highlight overlay */}
       {isDraggingFile && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#0F172A]/90 backdrop-blur-sm">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white">
+        <div className="animate-studio-pop absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#0F172A]/90 backdrop-blur-sm">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white animate-studio-float">
             <Upload className="h-6 w-6" />
           </div>
-          <p className="text-sm font-semibold text-[#F8FAFC]">
-            Drop your .mp4, .webm, or .wav recording
+          <p className="text-sm font-bold text-[#F8FAFC]">
+            Drop your take right here!
           </p>
-          <p className="text-xs text-[#BFDBFE]">Analysis begins automatically</p>
+          <p className="text-xs text-[#BFDBFE]">.mp4, .webm, or .wav — we&apos;ll analyze it instantly</p>
         </div>
       )}
 
@@ -141,17 +141,17 @@ export default function MediaPlayer({
             type="button"
             disabled={isAnalyzing || isRecording}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" />
-            Upload Recording
+            Upload Take
           </button>
 
           <button
             type="button"
             disabled={isAnalyzing}
             onClick={onToggleRecording}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50 ${
               isRecording
                 ? "bg-[#EF4444] shadow-sm hover:bg-[#DC2626]"
                 : "bg-white/15 hover:bg-white/25"
@@ -160,7 +160,7 @@ export default function MediaPlayer({
             {isRecording ? (
               <>
                 <Square className="h-3.5 w-3.5 fill-current" />
-                Stop Recording
+                Wrap Recording
               </>
             ) : (
               <>
@@ -177,45 +177,63 @@ export default function MediaPlayer({
         </span>
       </div>
 
-      {/* Centered White Play / Pause Triangle Button */}
+      {/* Centered White Play / Pause Triangle Button with Subtle Stage Ring */}
       <div className="relative z-10 flex flex-1 items-center justify-center">
         {isAnalyzing ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-5 py-3.5 text-center backdrop-blur-sm">
+          <div className="animate-studio-pop flex flex-col items-center gap-2 rounded-2xl border border-white/15 bg-black/70 px-5 py-3.5 text-center backdrop-blur-sm">
             <Loader2 className="h-8 w-8 animate-spin text-[#60A5FA]" />
             <span className="text-xs font-semibold text-[#F8FAFC]">
-              Analyzing with AssemblyAI &amp; ML models...
+              Listening closely &amp; scoring your vibe...
             </span>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            aria-label={isPlaying ? "Pause recording" : "Play recording"}
-            className="group flex h-16 w-16 items-center justify-center rounded-full border border-[#60A5FA]/50 bg-[#2563EB]/25 shadow-lg backdrop-blur-sm transition hover:scale-105 hover:bg-[#2563EB]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE]"
-          >
-            {isPlaying ? (
-              <Pause className="h-8 w-8 fill-white text-white" />
-            ) : (
-              <Play className="ml-1 h-8 w-8 fill-white text-white" />
+          <div className="relative flex items-center justify-center">
+            {(mediaUrl || isRecording) && (
+              <span
+                aria-hidden="true"
+                className={`animate-stage-ping pointer-events-none absolute h-16 w-16 rounded-full ${
+                  isRecording ? "bg-[#EF4444]/40" : "bg-[#2563EB]/40"
+                }`}
+              />
             )}
-          </button>
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              aria-label={isPlaying ? "Pause recording" : "Play recording"}
+              className="group relative flex h-16 w-16 items-center justify-center rounded-full border border-[#60A5FA]/50 bg-[#2563EB]/25 shadow-lg backdrop-blur-sm transition hover:scale-110 hover:bg-[#2563EB]/45 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE]"
+            >
+              {isPlaying ? (
+                <Pause className="h-8 w-8 fill-white text-white" />
+              ) : (
+                <Play className="ml-1 h-8 w-8 fill-white text-white transition-transform group-hover:scale-105" />
+              )}
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Bottom Status Strip & Thin Live Progress Track */}
+      {/* Bottom Status Strip & Live Animated Equalizer */}
       <div className="relative z-10 flex items-center justify-between gap-2 pb-1">
-        <span className="inline-flex items-center gap-1.5 truncate text-xs font-medium tracking-wide text-white/95 sm:text-sm">
-          <Film className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
-          <span className="truncate">{fileName || "Your recording"}</span>
+        <span className="inline-flex items-center gap-2 truncate text-xs font-medium tracking-wide text-white/95 sm:text-sm">
+          {isPlaying || isRecording ? (
+            <span className="inline-flex h-3.5 items-end gap-0.5" aria-hidden="true">
+              <span className="h-3.5 w-0.5 rounded-full bg-[#60A5FA] animate-eq-1" />
+              <span className="h-3.5 w-0.5 rounded-full bg-[#EF4444] animate-eq-2" />
+              <span className="h-3.5 w-0.5 rounded-full bg-[#60A5FA] animate-eq-3" />
+            </span>
+          ) : (
+            <Film className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
+          )}
+          <span className="truncate">{fileName || "Your stage take"}</span>
         </span>
         {isRecording ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EF4444] px-2.5 py-0.5 text-[11px] font-semibold text-white">
             <span className="h-2 w-2 rounded-full bg-white" />
-            Live Mic
+            On Air
           </span>
         ) : !mediaUrl ? (
           <span className="hidden rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-[#DBEAFE] sm:inline-flex">
-            Drop .mp4 / .wav to start
+            Drop .mp4 / .wav or tap Record
           </span>
         ) : null}
       </div>
