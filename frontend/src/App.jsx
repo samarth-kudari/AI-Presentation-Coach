@@ -12,10 +12,10 @@ import {
 /**
  * Top-level Desktop-Style Window Frame wrapping Authentication & the AI Presentation Coach dashboard.
  *
- * Colors strictly follow AGENTS.md:
- * - Canvas background: #FAFBF6 (off-white)
- * - Window border & title bar: #736B55 (olive-taupe)
- * - Window control dots: #E6E7D5 (cream)
+ * Colors follow the Modern Cobalt & Coral Studio palette in AGENTS.md:
+ * - Canvas background: #F8FAFC (crisp snow white)
+ * - Window border & title bar: #1E293B (deep slate navy)
+ * - Primary Accent: #2563EB (cobalt blue) | Alert/Emphasis: #EF4444 (coral red)
  */
 export default function App() {
   const [auth, setAuth] = useState(() => getStoredAuth());
@@ -47,17 +47,17 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-3 sm:p-6 lg:p-8">
-      <div className="print-report-root w-full max-w-6xl overflow-hidden rounded-2xl border-2 border-[#736B55] bg-[#FAFBF6] shadow-studio">
+      <div className="print-report-root w-full max-w-6xl overflow-hidden rounded-2xl border-2 border-[#1E293B] bg-[#F8FAFC] shadow-studio">
         {/* Desktop Window Title Bar */}
-        <header className="relative flex h-12 items-center justify-between border-b border-[#5e5745] bg-[#736B55] px-4 sm:px-5">
-          {/* 3 Circular Cream Window Dots + Subtle Studio Tag on the Left */}
+        <header className="relative flex h-12 items-center justify-between border-b border-[#0F172A] bg-[#1E293B] px-4 sm:px-5">
+          {/* 3 Vibrant Studio Window Dots + Studio Tag on the Left */}
           <div className="no-print flex items-center gap-3">
             <div className="flex items-center gap-2" aria-hidden="true">
-              <span className="h-3 w-3 rounded-full bg-[#E6E7D5] shadow-inner" />
-              <span className="h-3 w-3 rounded-full bg-[#E6E7D5] shadow-inner" />
-              <span className="h-3 w-3 rounded-full bg-[#E6E7D5] shadow-inner" />
+              <span className="h-3 w-3 rounded-full bg-[#EF4444] shadow-inner" />
+              <span className="h-3 w-3 rounded-full bg-[#F59E0B] shadow-inner" />
+              <span className="h-3 w-3 rounded-full bg-[#38BDF8] shadow-inner" />
             </div>
-            <span className="hidden items-center gap-1 rounded-full bg-[#FAFBF6]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#E6E7D5] md:inline-flex">
+            <span className="hidden items-center gap-1 rounded-full bg-[#2563EB]/25 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#DBEAFE] md:inline-flex">
               <Sparkles className="h-3 w-3" />
               Studio
             </span>
@@ -71,8 +71,8 @@ export default function App() {
           {/* Logged-in User Pill & Log Out Button */}
           {auth?.user ? (
             <div className="no-print relative z-10 flex items-center gap-2">
-              <span className="hidden items-center gap-2 rounded-full bg-[#FAFBF6]/15 py-0.5 pl-1 pr-2.5 text-xs font-medium text-[#FAFBF6] sm:inline-flex">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#6F7D50] text-[10px] font-bold text-white">
+              <span className="hidden items-center gap-2 rounded-full bg-white/10 py-0.5 pl-1 pr-2.5 text-xs font-medium text-[#F8FAFC] sm:inline-flex">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2563EB] text-[10px] font-bold text-white">
                   {userInitials}
                 </span>
                 <span className="max-w-[140px] truncate">{auth.user.full_name}</span>
@@ -80,7 +80,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#A8381B] px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-[#8e2f16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6E7D5]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#EF4444] px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DBEAFE]"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Log Out</span>

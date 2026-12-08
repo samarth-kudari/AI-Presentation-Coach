@@ -177,20 +177,20 @@ export default function ComparisonReport({
       {/* Report Header & Print / Save PDF Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#242424] sm:text-lg">
-            <TrendingUp className="h-4 w-4 text-[#6F7D50]" />
+          <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#0F172A] sm:text-lg">
+            <TrendingUp className="h-4 w-4 text-[#2563EB]" />
             Before &amp; After Presentation Report
           </h3>
-          <p className="text-xs text-[#736B55]">
-            Comparing <span className="font-semibold text-[#A8381B]">Attempt 1 (Initial)</span> vs{" "}
-            <span className="font-semibold text-[#6F7D50]">{afterLabel}</span>
+          <p className="text-xs text-[#475569]">
+            Comparing <span className="font-semibold text-[#EF4444]">Attempt 1 (Initial)</span> vs{" "}
+            <span className="font-semibold text-[#2563EB]">{afterLabel}</span>
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => window.print()}
-          className="no-print inline-flex items-center gap-2 rounded-xl bg-[#736B55] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#615a47] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55]"
+          className="no-print inline-flex items-center gap-2 rounded-xl bg-[#1E293B] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
         >
           <Printer className="h-4 w-4" />
           Print / Save PDF Report
@@ -198,30 +198,30 @@ export default function ComparisonReport({
       </div>
 
       {/* Overall Readiness Summary Pill Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE1CD] bg-[#E4E9D3]/75 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#736B55]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
             Overall Presentation Readiness
           </span>
-          <p className="mt-0.5 text-xs text-[#736B55]">
+          <p className="mt-0.5 text-xs text-[#475569]">
             {beforeComposite === 0 && afterComposite === 0
               ? "Record or upload your first take to establish a before/after baseline."
               : `Composite average across Expressiveness, Enjoyment, and Clarity & Pace`}
           </p>
         </div>
         <div className="flex items-center gap-2.5 font-mono text-sm font-bold tabular-nums">
-          <span className="rounded-lg bg-[#FAFBF6] px-2.5 py-1 text-[#A8381B]">
+          <span className="rounded-lg border border-[#FECACA] bg-white px-2.5 py-1 text-[#EF4444]">
             {beforeComposite}/100
           </span>
-          <span className="text-[#736B55]">→</span>
-          <span className="rounded-lg bg-[#FAFBF6] px-2.5 py-1 text-[#6F7D50]">
+          <span className="text-[#475569]">→</span>
+          <span className="rounded-lg border border-[#BFDBFE] bg-white px-2.5 py-1 text-[#2563EB]">
             {afterComposite}/100
           </span>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs ${
               compositeDelta.improved
-                ? "bg-[#6F7D50]/15 text-[#6F7D50]"
-                : "bg-[#A8381B]/15 text-[#A8381B]"
+                ? "bg-[#2563EB]/15 text-[#1D4ED8]"
+                : "bg-[#EF4444]/15 text-[#DC2626]"
             }`}
           >
             {compositeDelta.text}
@@ -229,7 +229,7 @@ export default function ComparisonReport({
         </div>
       </div>
 
-      {/* Dual Olive / Terracotta Comparison Bars */}
+      {/* Dual Cobalt / Coral Comparison Bars */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {metrics.map((m) => {
           const delta = computeDelta(m.before, m.after, m.lowerIsBetter);
@@ -239,50 +239,50 @@ export default function ComparisonReport({
           return (
             <div
               key={m.label}
-              className="rounded-xl border border-[#DCE1CD] bg-[#F2F4EA] p-4 shadow-card"
+              className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 shadow-card"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#242424]">{m.label}</span>
+                <span className="text-sm font-bold text-[#0F172A]">{m.label}</span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                     delta.improved
-                      ? "bg-[#6F7D50]/15 text-[#6F7D50]"
-                      : "bg-[#A8381B]/15 text-[#A8381B]"
+                      ? "bg-[#2563EB]/15 text-[#1D4ED8]"
+                      : "bg-[#EF4444]/15 text-[#DC2626]"
                   }`}
                 >
                   {delta.text}
                 </span>
               </div>
 
-              {/* Attempt 1 (Terracotta Red) */}
+              {/* Attempt 1 (Coral Red) */}
               <div className="mb-2">
-                <div className="mb-1 flex justify-between text-xs text-[#736B55]">
+                <div className="mb-1 flex justify-between text-xs text-[#475569]">
                   <span>Attempt 1</span>
-                  <span className="font-semibold tabular-nums text-[#242424]">
+                  <span className="font-semibold tabular-nums text-[#0F172A]">
                     {m.before}
                     {m.unit}
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E4E9D3]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                   <div
-                    className="h-full rounded-full bg-[#A8381B] transition-all duration-500"
+                    className="h-full rounded-full bg-[#EF4444] transition-all duration-500"
                     style={{ width: `${beforePct}%` }}
                   />
                 </div>
               </div>
 
-              {/* Attempt 2 / Improved Demo (Olive Green) */}
+              {/* Attempt 2 / Improved Demo (Cobalt Blue) */}
               <div>
-                <div className="mb-1 flex justify-between text-xs text-[#736B55]">
+                <div className="mb-1 flex justify-between text-xs text-[#475569]">
                   <span>{attempt2 ? "Attempt 2" : "Improved"}</span>
-                  <span className="font-semibold tabular-nums text-[#242424]">
+                  <span className="font-semibold tabular-nums text-[#0F172A]">
                     {m.after}
                     {m.unit}
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E4E9D3]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                   <div
-                    className="h-full rounded-full bg-[#6F7D50] transition-all duration-500"
+                    className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
                     style={{ width: `${afterPct}%` }}
                   />
                 </div>
@@ -293,14 +293,14 @@ export default function ComparisonReport({
       </div>
 
       {/* Embedded ElevenLabs Improved Demonstration Player */}
-      <div className="rounded-2xl border border-[#DCE1CD] bg-[#E4E9D3] p-4">
+      <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="flex items-center gap-2 text-sm font-bold text-[#242424]">
-              <Volume2 className="h-4 w-4 text-[#A8381B]" />
+            <h4 className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+              <Volume2 className="h-4 w-4 text-[#EF4444]" />
               ElevenLabs Improved Demonstration
             </h4>
-            <p className="text-xs text-[#736B55]">
+            <p className="text-xs text-[#475569]">
               Natural voiceover synthesized with real 1.5s pauses between key points.
             </p>
           </div>
@@ -309,7 +309,7 @@ export default function ComparisonReport({
             type="button"
             disabled={isGeneratingDemo || !hasScriptToDemo}
             onClick={onGenerateDemo}
-            className="no-print inline-flex items-center gap-2 rounded-xl bg-[#6F7D50] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#5e6b43] disabled:cursor-not-allowed disabled:opacity-50"
+            className="no-print inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isGeneratingDemo ? (
               <>
@@ -326,33 +326,33 @@ export default function ComparisonReport({
         </div>
 
         {demoError && (
-          <p className="mb-2 rounded-lg bg-[#A8381B]/10 px-3 py-2 text-xs text-[#A8381B]">
+          <p className="mb-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs text-[#DC2626]">
             {demoError}
           </p>
         )}
 
         {demoResult ? (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#242424] px-4 py-3 text-white">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#0F172A] px-4 py-3 text-white">
               <audio
                 controls
                 src={demoResult.fullAudioUrl}
                 className="h-9 flex-1"
               />
-              <span className="rounded-full bg-[#6F7D50] px-2.5 py-0.5 text-[11px] font-semibold">
+              <span className="rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-semibold">
                 {demoResult.provider === "elevenlabs" ? "ElevenLabs" : "pyttsx3 Offline"} •{" "}
                 {demoResult.pause_count} pause(s) ({demoResult.pause_duration_sec}s)
               </span>
             </div>
 
             {demoResult.captions?.length > 0 && (
-              <div className="space-y-1.5 rounded-xl bg-[#FAFBF6] p-3 text-xs text-[#242424]">
-                <div className="font-bold uppercase tracking-wider text-[#736B55]">
+              <div className="space-y-1.5 rounded-xl border border-[#DBEAFE] bg-white p-3 text-xs text-[#0F172A]">
+                <div className="font-bold uppercase tracking-wider text-[#475569]">
                   Timed Demo Captions
                 </div>
                 {demoResult.captions.map((cap) => (
                   <div key={cap.index} className="flex items-start gap-2">
-                    <span className="shrink-0 font-mono text-[#A8381B]">
+                    <span className="shrink-0 font-mono text-[#EF4444]">
                       [{cap.start_sec.toFixed(1)}s–{cap.end_sec.toFixed(1)}s]
                     </span>
                     <span>{cap.text}</span>
@@ -362,7 +362,7 @@ export default function ComparisonReport({
             )}
           </div>
         ) : (
-          <p className="rounded-xl bg-[#FAFBF6] px-4 py-3 text-xs italic text-[#736B55]">
+          <p className="rounded-xl border border-[#DBEAFE] bg-white px-4 py-3 text-xs italic text-[#475569]">
             Click &ldquo;Generate Improved Demo&rdquo; (or enhance your script in Tab 1 first) to hear
             the AI demonstration with 1.5-second pauses.
           </p>

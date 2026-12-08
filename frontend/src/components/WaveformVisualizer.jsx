@@ -23,16 +23,16 @@ export default function WaveformVisualizer({
     : 0;
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#DCE1CD] bg-[#F2F4EA] p-3.5 shadow-card">
+    <div className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-card">
       {/* Compact studio header + live hover timestamp preview */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-3 font-medium text-[#736B55]">
+        <div className="flex items-center gap-3 font-medium text-[#475569]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#6F7D50]" />
+            <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
             Speech
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#A8381B]" />
+            <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
             Long pause (&gt;1.2s)
           </span>
         </div>
@@ -41,22 +41,22 @@ export default function WaveformVisualizer({
           <span
             className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
               hoveredBar.is_long_pause
-                ? "bg-[#A8381B]/15 text-[#A8381B]"
-                : "bg-[#6F7D50]/15 text-[#6F7D50]"
+                ? "bg-[#EF4444]/15 text-[#DC2626]"
+                : "bg-[#2563EB]/15 text-[#1D4ED8]"
             }`}
           >
             {hoveredBar.timestamp?.toFixed(1)}s ·{" "}
             {hoveredBar.is_long_pause ? "Long Pause" : "Speech"}
           </span>
         ) : (
-          <span className="text-[#736B55]">
+          <span className="text-[#64748B]">
             {hasAudio ? "Click any bar to jump" : "Awaiting recording"}
           </span>
         )}
       </div>
 
       <div
-        className="relative flex h-24 w-full items-end justify-between gap-[3px] rounded-xl bg-[#FAFBF6] px-3 py-3"
+        className="relative flex h-24 w-full items-end justify-between gap-[3px] rounded-xl bg-[#F1F5F9] px-3 py-3"
         role="region"
         aria-label="Audio waveform visualizer"
         onMouseLeave={() => setHoveredBar(null)}
@@ -64,10 +64,10 @@ export default function WaveformVisualizer({
         {/* Vertical playhead with top cap tracking currentTime across all 60 bars */}
         {hasAudio && (
           <div
-            className="pointer-events-none absolute bottom-2 top-2 z-10 w-[2px] rounded-full bg-[#242424]/80 transition-[left] duration-75"
+            className="pointer-events-none absolute bottom-2 top-2 z-10 w-[2px] rounded-full bg-[#0F172A]/85 transition-[left] duration-75"
             style={{ left: `calc(${progressPct}% - 1px)` }}
           >
-            <span className="absolute -left-[3px] -top-1 h-2 w-2 rounded-full bg-[#242424]" />
+            <span className="absolute -left-[3px] -top-1 h-2 w-2 rounded-full bg-[#0F172A]" />
           </div>
         )}
 
@@ -96,14 +96,14 @@ export default function WaveformVisualizer({
               }
               aria-label={`Jump to ${bar.timestamp?.toFixed(1)} seconds`}
               style={{ height: `${heightPct}%` }}
-              className={`min-w-[2px] flex-1 rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+              className={`min-w-[2px] flex-1 rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 !hasAudio
-                  ? "cursor-default bg-[#736B55]/25"
+                  ? "cursor-default bg-[#94A3B8]/40"
                   : isPause
-                    ? "bg-[#A8381B] hover:brightness-110"
+                    ? "bg-[#EF4444] hover:brightness-110"
                     : barPassed
-                      ? "bg-[#6F7D50]"
-                      : "bg-[#6F7D50]/65 hover:bg-[#6F7D50]"
+                      ? "bg-[#2563EB]"
+                      : "bg-[#2563EB]/60 hover:bg-[#2563EB]"
               }`}
             />
           );

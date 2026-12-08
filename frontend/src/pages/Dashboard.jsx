@@ -235,28 +235,28 @@ export default function Dashboard({ user }) {
       value: `${Math.round(analysis.wpm ?? 0)} WPM`,
       hint: "Target 120–150 WPM",
       icon: Timer,
-      accent: "#6F7D50",
+      accent: "#2563EB",
     },
     {
       label: "Filler Words",
       value: `${fillerTotal}`,
       hint: "um · uh · like · basically",
       icon: MessageSquareWarning,
-      accent: fillerTotal > 3 ? "#A8381B" : "#6F7D50",
+      accent: fillerTotal > 3 ? "#EF4444" : "#2563EB",
     },
     {
       label: "Long Pauses (>1.2s)",
       value: `${pauseCount}`,
       hint: "Highlighted on waveform",
       icon: Activity,
-      accent: pauseCount > 0 ? "#A8381B" : "#736B55",
+      accent: pauseCount > 0 ? "#EF4444" : "#475569",
     },
     {
       label: "Visual Presence",
       value: visualPresenceValue,
       hint: visualMetrics ? "Eye contact & posture" : "Upload .mp4 for video CV",
       icon: Eye,
-      accent: "#736B55",
+      accent: "#1E293B",
     },
   ];
 
@@ -266,10 +266,10 @@ export default function Dashboard({ user }) {
       <div className="no-print space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#736B55]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
               Rehearsal Workspace{user?.full_name ? ` · ${user.full_name}` : ""}
             </p>
-            <h2 className="font-display text-lg font-bold text-[#242424] sm:text-xl">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] sm:text-xl">
               Delivery &amp; Audience Telemetry
             </h2>
           </div>
@@ -277,24 +277,24 @@ export default function Dashboard({ user }) {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
               isAnalyzing
-                ? "bg-[#D97E24]/15 text-[#D97E24]"
+                ? "bg-[#F59E0B]/15 text-[#B45309]"
                 : isRecording
-                  ? "bg-[#A8381B]/15 text-[#A8381B]"
+                  ? "bg-[#EF4444]/15 text-[#DC2626]"
                   : hasAnalysisData
-                    ? "bg-[#6F7D50]/15 text-[#6F7D50]"
-                    : "bg-[#E4E9D3] text-[#736B55]"
+                    ? "bg-[#2563EB]/15 text-[#1D4ED8]"
+                    : "bg-[#EFF6FF] text-[#1E40AF]"
             }`}
           >
             <span
               className="h-2 w-2 rounded-full"
               style={{
                 backgroundColor: isAnalyzing
-                  ? "#D97E24"
+                  ? "#F59E0B"
                   : isRecording
-                    ? "#A8381B"
+                    ? "#EF4444"
                     : hasAnalysisData
-                      ? "#6F7D50"
-                      : "#736B55",
+                      ? "#2563EB"
+                      : "#64748B",
               }}
             />
             {isAnalyzing
@@ -312,10 +312,10 @@ export default function Dashboard({ user }) {
           {telemetryCards.map(({ label, value, hint, icon: Icon, accent }) => (
             <div
               key={label}
-              className="rounded-2xl border border-[#DCE1CD] bg-[#F2F4EA] px-3.5 py-3 shadow-card"
+              className="rounded-2xl border border-[#E2E8F0] bg-white px-3.5 py-3 shadow-card"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#736B55]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                   {label}
                 </span>
                 <span
@@ -325,10 +325,10 @@ export default function Dashboard({ user }) {
                   <Icon className="h-3.5 w-3.5" />
                 </span>
               </div>
-              <p className="mt-1.5 font-mono text-lg font-bold tabular-nums text-[#242424] sm:text-xl">
+              <p className="mt-1.5 font-mono text-lg font-bold tabular-nums text-[#0F172A] sm:text-xl">
                 {value}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-[#736B55]">{hint}</p>
+              <p className="mt-0.5 truncate text-[11px] text-[#64748B]">{hint}</p>
             </div>
           ))}
         </div>
@@ -338,7 +338,7 @@ export default function Dashboard({ user }) {
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-[#A8381B]/30 bg-[#A8381B]/10 px-4 py-3 text-sm text-[#A8381B]"
+          className="flex items-start gap-2.5 rounded-xl border border-[#EF4444]/35 bg-[#FEF2F2] px-4 py-3 text-sm text-[#DC2626]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
@@ -395,12 +395,12 @@ export default function Dashboard({ user }) {
       </div>
 
       {/* Bottom Full-Width Director's Insight Suggestion Card */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#DCE1CD] border-l-4 border-l-[#A8381B] bg-[#E4E9D3]/85 px-5 py-4 text-sm leading-relaxed text-[#242424] shadow-card sm:text-base">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#A8381B]/12 text-[#A8381B]">
+      <div className="flex items-start gap-3 rounded-2xl border border-[#BFDBFE] border-l-4 border-l-[#EF4444] bg-[#EFF6FF] px-5 py-4 text-sm leading-relaxed text-[#0F172A] shadow-card sm:text-base">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EF4444]/12 text-[#EF4444]">
           <Lightbulb className="h-4 w-4" />
         </span>
         <div>
-          <span className="font-bold text-[#A8381B]">Coach Suggestion: </span>
+          <span className="font-bold text-[#EF4444]">Coach Suggestion: </span>
           <span>{analysis.suggestion}</span>
         </div>
       </div>

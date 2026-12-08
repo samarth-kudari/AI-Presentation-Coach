@@ -35,7 +35,7 @@ const STARTER_PROMPTS = [
 function HighlightedEnhancedScript({ text }) {
   if (!text) {
     return (
-      <p className="text-sm italic text-[#736B55]">
+      <p className="text-sm italic text-[#475569]">
         Click &ldquo;Enhance My Script&rdquo; to generate a polished version with pause and emphasis cues.
       </p>
     );
@@ -44,13 +44,13 @@ function HighlightedEnhancedScript({ text }) {
   const tokens = text.split(/(\[PAUSE(?:\s+\d+(?:\.\d+)?s?)?\]|\[EMPHASIS\])/gi);
 
   return (
-    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#242424]">
+    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#0F172A]">
       {tokens.map((part, idx) => {
         if (/^\[PAUSE/i.test(part)) {
           return (
             <span
               key={idx}
-              className="mx-1 inline-block rounded-full bg-[#A8381B] px-2.5 py-0.5 text-xs font-bold tracking-wide text-white"
+              className="mx-1 inline-block rounded-full bg-[#EF4444] px-2.5 py-0.5 text-xs font-bold tracking-wide text-white"
             >
               {part}
             </span>
@@ -60,7 +60,7 @@ function HighlightedEnhancedScript({ text }) {
           return (
             <span
               key={idx}
-              className="mx-1 inline-block rounded-full bg-[#6F7D50] px-2.5 py-0.5 text-xs font-bold tracking-wide text-white"
+              className="mx-1 inline-block rounded-full bg-[#2563EB] px-2.5 py-0.5 text-xs font-bold tracking-wide text-white"
             >
               {part}
             </span>
@@ -224,9 +224,9 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
   };
 
   return (
-    <section className="rounded-2xl border border-[#DCE1CD] bg-[#FAFBF6] p-5 shadow-card">
+    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-card">
       {/* Single-Row Accessible WAI-ARIA Tab Header Strip (hidden during PDF printing) */}
-      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E9D3] pb-3">
+      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div
           role="tablist"
           aria-label="Presentation coaching tools"
@@ -248,10 +248,10 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveTab(id)}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
-                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-b-2 px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-b-2 px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                   isSelected
-                    ? "border-[#A8381B] bg-[#736B55] text-white shadow-sm"
-                    : "border-transparent bg-[#E4E9D3] text-[#242424] hover:bg-[#d8dfc2]"
+                    ? "border-[#EF4444] bg-[#1E293B] text-white shadow-sm"
+                    : "border-transparent bg-[#F1F5F9] text-[#0F172A] hover:bg-[#E2E8F0]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -261,7 +261,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
           })}
         </div>
 
-        <span className="rounded-full bg-[#F2F4EA] px-3 py-1 text-xs font-medium text-[#736B55]">
+        <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
           Google Hydrogen &amp; ElevenLabs
         </span>
       </div>
@@ -275,10 +275,10 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
           className="animate-studio-in space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#736B55]">
+            <p className="text-sm text-[#475569]">
               Polish your transcript with filler cleanup and{" "}
-              <span className="font-semibold text-[#A8381B]">[PAUSE 1.5s]</span> /{" "}
-              <span className="font-semibold text-[#6F7D50]">[EMPHASIS]</span> delivery cues.
+              <span className="font-semibold text-[#EF4444]">[PAUSE 1.5s]</span> /{" "}
+              <span className="font-semibold text-[#2563EB]">[EMPHASIS]</span> delivery cues.
             </p>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -286,7 +286,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 type="button"
                 disabled={isEnhancing}
                 onClick={handleEnhanceClick}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#A8381B] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#8e2f16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8381B] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#EF4444] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isEnhancing ? (
                   <>
@@ -305,7 +305,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 type="button"
                 disabled={isGeneratingDemo || !(enhancedResult?.enhanced_script || draftTranscript?.trim())}
                 onClick={handleGenerateDemo}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#6F7D50] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5e6b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F7D50] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isGeneratingDemo ? (
                   <>
@@ -323,17 +323,17 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
           </div>
 
           {(enhanceError || demoError) && (
-            <div role="alert" className="rounded-xl bg-[#A8381B]/10 px-4 py-2.5 text-sm text-[#A8381B]">
+            <div role="alert" className="rounded-xl border border-[#EF4444]/30 bg-[#FEF2F2] px-4 py-2.5 text-sm text-[#DC2626]">
               {enhanceError || demoError}
             </div>
           )}
 
           {/* Side-by-side Original vs Enhanced Script */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-[#DCE1CD] bg-[#E4E9D3]/60 p-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
               <label
                 htmlFor="original-transcript-input"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#736B55]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#475569]"
               >
                 Original Transcript
               </label>
@@ -343,18 +343,18 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 value={draftTranscript}
                 onChange={(e) => setDraftTranscript(e.target.value)}
                 placeholder="Upload/record a presentation or paste your script here..."
-                className="w-full resize-y rounded-lg border border-[#DCE1CD] bg-[#FAFBF6] p-3 text-sm leading-relaxed text-[#242424] focus:border-[#736B55] focus:outline-none focus:ring-2 focus:ring-[#736B55]/20"
+                className="w-full resize-y rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm leading-relaxed text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
               />
             </div>
 
-            <div className="rounded-xl border border-[#DCE1CD] bg-[#E4E9D3] p-4">
+            <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#A8381B]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#EF4444]">
                   Hydrogen Enhanced Script
                 </h3>
                 <div className="flex items-center gap-2">
                   {enhancedResult?.used_fallback && (
-                    <span className="rounded-full bg-[#736B55] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-[#1E293B] px-2 py-0.5 text-[10px] font-semibold text-white">
                       Offline Cleanup
                     </span>
                   )}
@@ -362,16 +362,16 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                     <button
                       type="button"
                       onClick={handleCopyEnhancedScript}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#DCE1CD] bg-[#FAFBF6] px-2.5 py-1 text-[11px] font-semibold text-[#242424] transition hover:bg-[#F2F4EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] transition hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                     >
                       {copiedScript ? (
                         <>
-                          <Check className="h-3 w-3 text-[#6F7D50]" />
-                          <span className="text-[#6F7D50]">Copied</span>
+                          <Check className="h-3 w-3 text-[#2563EB]" />
+                          <span className="text-[#2563EB]">Copied</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3 text-[#736B55]" />
+                          <Copy className="h-3 w-3 text-[#475569]" />
                           <span>Copy Script</span>
                         </>
                       )}
@@ -379,7 +379,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                   )}
                 </div>
               </div>
-              <div className="min-h-[144px] rounded-lg border border-[#DCE1CD]/70 bg-[#FAFBF6] p-3">
+              <div className="min-h-[144px] rounded-lg border border-[#DBEAFE] bg-white p-3">
                 <HighlightedEnhancedScript text={enhancedResult?.enhanced_script} />
               </div>
             </div>
@@ -387,11 +387,11 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
 
           {/* Inline ElevenLabs Improved Demo Player when generated */}
           {demoResult && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#242424] px-4 py-3 text-white shadow-card">
-              <Volume2 className="h-4 w-4 text-[#E4E9D3]" />
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#0F172A] px-4 py-3 text-white shadow-card">
+              <Volume2 className="h-4 w-4 text-[#93C5FD]" />
               <span className="text-xs font-semibold">Improved Demo:</span>
               <audio controls src={demoResult.fullAudioUrl} className="h-9 flex-1" />
-              <span className="rounded-full bg-[#6F7D50] px-2.5 py-0.5 text-[11px] font-semibold">
+              <span className="rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-semibold">
                 {demoResult.provider === "elevenlabs" ? "ElevenLabs" : "pyttsx3 Offline"}
               </span>
             </div>
@@ -399,14 +399,14 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
 
           {/* Improvements Bullet List */}
           {enhancedResult?.changes_made?.length > 0 && (
-            <div className="rounded-xl border border-[#DCE1CD] bg-[#F2F4EA] p-4">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#736B55]">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#475569]">
                 Key Improvements Made
               </h4>
-              <ul className="space-y-1.5 text-sm text-[#242424]">
+              <ul className="space-y-1.5 text-sm text-[#0F172A]">
                 {enhancedResult.changes_made.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#6F7D50]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -425,14 +425,14 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
           className="animate-studio-in space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#736B55]">
+            <p className="text-sm text-[#475569]">
               Rehearse answering realistic audience questions generated from your talk.
             </p>
             <button
               type="button"
               disabled={isChatting}
               onClick={() => handleSendChat("")}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6F7D50] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5d6a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F7D50] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-60"
             >
               {isChatting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -444,15 +444,15 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
           </div>
 
           {chatError && (
-            <div role="alert" className="rounded-xl bg-[#A8381B]/10 px-4 py-2.5 text-sm text-[#A8381B]">
+            <div role="alert" className="rounded-xl border border-[#EF4444]/30 bg-[#FEF2F2] px-4 py-2.5 text-sm text-[#DC2626]">
               {chatError}
             </div>
           )}
 
-          <div className="max-h-72 min-h-[190px] space-y-3 overflow-y-auto rounded-xl border border-[#DCE1CD] bg-[#F2F4EA] p-4">
+          <div className="max-h-72 min-h-[190px] space-y-3 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
             {chatMessages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-6 text-center">
-                <p className="text-sm italic text-[#736B55]">
+                <p className="text-sm italic text-[#475569]">
                   Click &ldquo;Start Audience Q&amp;A&rdquo; above or pick a starter prompt:
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -462,7 +462,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                       type="button"
                       disabled={isChatting}
                       onClick={() => handleSendChat(promptText)}
-                      className="rounded-full border border-[#DCE1CD] bg-[#FAFBF6] px-3 py-1.5 text-xs font-medium text-[#242424] transition hover:border-[#6F7D50] hover:bg-[#E4E9D3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F7D50] disabled:opacity-50"
+                      className="rounded-full border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition hover:border-[#2563EB] hover:bg-[#EFF6FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50"
                     >
                       {promptText}
                     </button>
@@ -477,7 +477,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                 >
                   {msg.role !== "user" && (
                     <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#736B55] text-white"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E293B] text-white"
                       aria-hidden="true"
                     >
                       <Bot className="h-3.5 w-3.5" />
@@ -486,15 +486,15 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
                   <div
                     className={`max-w-[82%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       msg.role === "user"
-                        ? "rounded-br-sm bg-[#6F7D50] text-white"
-                        : "rounded-bl-sm border border-[#DCE1CD] bg-[#E4E9D3] text-[#242424]"
+                        ? "rounded-br-sm bg-[#2563EB] text-white"
+                        : "rounded-bl-sm border border-[#BFDBFE] bg-[#EFF6FF] text-[#0F172A]"
                     }`}
                   >
                     {msg.content}
                   </div>
                   {msg.role === "user" && (
                     <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#6F7D50]/20 text-[#6F7D50]"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB]/15 text-[#2563EB]"
                       aria-hidden="true"
                     >
                       <User className="h-3.5 w-3.5" />
@@ -519,12 +519,12 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
               onChange={(e) => setUserInput(e.target.value)}
               placeholder="Type your answer to the audience question..."
               disabled={isChatting}
-              className="flex-1 rounded-xl border border-[#736B55]/40 bg-[#FAFBF6] px-4 py-2.5 text-sm text-[#242424] focus:border-[#736B55] focus:outline-none focus:ring-2 focus:ring-[#736B55]/20"
+              className="flex-1 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
             />
             <button
               type="submit"
               disabled={isChatting || !userInput.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#A8381B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#8e2f16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8381B] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#EF4444] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               Send

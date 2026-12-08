@@ -34,16 +34,16 @@ Welcome! This file defines the strict architectural rules, approved technology s
 
 ## 3. Design Palette & UI Tokens
 
-All UI components, Tailwind theme extensions, and 3D scene accents must adhere strictly to this palette:
+All UI components, Tailwind theme extensions, and 3D scene accents must adhere strictly to this **Modern Cobalt & Coral Studio** palette:
 
 | Role | Color Name | Hex Code |
 | --- | --- | --- |
-| Window Bar | Olive-taupe | `#736B55` |
-| Page Canvas | Off-white | `#FAFBF6` |
-| Video / Media Player | Charcoal | `#242424` |
-| Primary Accent / Actions | Olive green | `#6F7D50` |
-| Alerts / Errors / Emphasis | Terracotta red | `#A8381B` |
-| Card Surfaces | Pale sage | `#E4E9D3` / `#F2F4EA` |
+| Window Bar | Deep slate navy | `#1E293B` |
+| Page Canvas | Crisp snow white | `#F8FAFC` |
+| Video / Media Player | Midnight slate | `#0F172A` |
+| Primary Accent / Actions | Vibrant cobalt blue | `#2563EB` |
+| Alerts / Errors / Emphasis | Vibrant coral red | `#EF4444` |
+| Card Surfaces | Ice blue / Pure white | `#EFF6FF` / `#FFFFFF` |
 
 ---
 

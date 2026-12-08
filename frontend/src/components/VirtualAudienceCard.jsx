@@ -5,15 +5,15 @@ import VirtualAudience3D from "./VirtualAudience3D.jsx";
 
 const REACTION_STYLES = {
   attentive: {
-    color: "#6F7D50", // Olive green
+    color: "#2563EB", // Cobalt blue
     label: "Attentive",
   },
   neutral: {
-    color: "#D97E24", // Warm amber
+    color: "#F59E0B", // Warm amber
     label: "Neutral",
   },
   distracted: {
-    color: "#736B55", // Olive-taupe
+    color: "#64748B", // Cool slate
     label: "Distracted",
   },
 };
@@ -66,30 +66,30 @@ export default function VirtualAudienceCard({
   );
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#DCE1CD] bg-[#F2F4EA] px-4 py-4 shadow-card">
+    <div className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 shadow-card">
       {/* Header + Live Count Pills + 2D / 3D Pill Toggle */}
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-[#A8381B] sm:text-base">
+          <h2 className="text-sm font-bold text-[#EF4444] sm:text-base">
             Virtual audience reaction
           </h2>
-          <p className="mt-0.5 text-[11px] font-medium text-[#736B55]">
+          <p className="mt-0.5 text-[11px] font-medium text-[#475569]">
             {counts.attentive} Attentive · {counts.neutral} Neutral · {counts.distracted} Distracted
           </p>
         </div>
 
         <div
-          className="inline-flex rounded-full bg-[#E4E9D3] p-0.5 text-xs font-semibold"
+          className="inline-flex rounded-full bg-[#F1F5F9] p-0.5 text-xs font-semibold"
           role="group"
           aria-label="Audience view mode"
         >
           <button
             type="button"
             onClick={() => setViewMode("2d")}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               viewMode === "2d"
-                ? "bg-[#736B55] text-white shadow-sm"
-                : "text-[#242424] hover:text-[#736B55]"
+                ? "bg-[#1E293B] text-white shadow-sm"
+                : "text-[#0F172A] hover:text-[#2563EB]"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -98,10 +98,10 @@ export default function VirtualAudienceCard({
           <button
             type="button"
             onClick={() => setViewMode("3d")}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               viewMode === "3d"
-                ? "bg-[#736B55] text-white shadow-sm"
-                : "text-[#242424] hover:text-[#736B55]"
+                ? "bg-[#1E293B] text-white shadow-sm"
+                : "text-[#0F172A] hover:text-[#2563EB]"
             }`}
           >
             <Box className="h-3.5 w-3.5" />
@@ -117,13 +117,13 @@ export default function VirtualAudienceCard({
             return (
               <div
                 key={idx}
-                className="flex flex-col items-center justify-center rounded-xl border border-[#DCE1CD]/80 bg-[#FAFBF6]/85 px-1.5 py-2 transition hover:border-[#736B55]/40"
+                className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-2 transition hover:border-[#2563EB]/45"
               >
                 <PersonSilhouette
                   color={style.color}
                   title={`Seat ${idx + 1}: ${style.label}`}
                 />
-                <span className="mt-1 text-[10px] font-semibold text-[#736B55]">
+                <span className="mt-1 text-[10px] font-semibold text-[#475569]">
                   S{idx + 1}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export default function VirtualAudienceCard({
       )}
 
       {/* Compact color legend so instructors/students can read the 8 seats at a glance */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-4 text-xs text-[#736B55]">
+      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-4 text-xs text-[#475569]">
         {Object.entries(REACTION_STYLES).map(([key, info]) => (
           <span key={key} className="inline-flex items-center gap-1.5">
             <span

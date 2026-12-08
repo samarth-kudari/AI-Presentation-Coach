@@ -4,9 +4,9 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
 const STATE_COLORS = {
-  attentive: "#6F7D50", // Olive green
-  neutral: "#D97E24", // Warm amber
-  distracted: "#736B55", // Olive-taupe
+  attentive: "#2563EB", // Cobalt blue
+  neutral: "#F59E0B", // Bright amber
+  distracted: "#64748B", // Cool slate
 };
 
 // 8 seats arranged in 2 curved auditorium rows facing the speaker (+Z)
@@ -37,7 +37,7 @@ class WebGLErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-52 items-center justify-center rounded-xl bg-[#E4E9D3] p-4 text-center text-xs text-[#736B55]">
+        <div className="flex h-52 items-center justify-center rounded-xl bg-[#EFF6FF] p-4 text-center text-xs text-[#475569]">
           3D WebGL preview is unavailable in this browser—switch to 2D View above.
         </div>
       );
@@ -93,11 +93,11 @@ function AudienceAvatar({ position, seatIndex, state, isPlaying, isAtLongPause }
       {/* Minimalist auditorium seat cushion & backrest */}
       <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.72, 0.14, 0.65]} />
-        <meshStandardMaterial color="#E4E9D3" roughness={0.8} />
+        <meshStandardMaterial color="#EFF6FF" roughness={0.75} />
       </mesh>
       <mesh position={[0, 0.45, -0.28]} castShadow>
         <boxGeometry args={[0.72, 0.55, 0.1]} />
-        <meshStandardMaterial color="#736B55" roughness={0.85} />
+        <meshStandardMaterial color="#1E293B" roughness={0.8} />
       </mesh>
 
       {/* Avatar Torso & Head */}
@@ -140,27 +140,27 @@ export default function VirtualAudience3D({
 }) {
   return (
     <WebGLErrorBoundary>
-      <div className="relative h-52 w-full overflow-hidden rounded-xl border border-[#DCE1CD] bg-[#FAFBF6]">
+      <div className="relative h-52 w-full overflow-hidden rounded-xl border border-[#CBD5E1] bg-[#F8FAFC]">
         <Canvas
           shadows
           camera={{ position: [0, 2.75, 4.9], fov: 42 }}
           dpr={[1, 1.5]}
         >
-          <color attach="background" args={["#FAFBF6"]} />
-          <ambientLight intensity={0.8} />
-          <directionalLight position={[3, 6, 4]} intensity={0.95} castShadow />
-          <directionalLight position={[-3, 3, -2]} intensity={0.3} />
+          <color attach="background" args={["#F8FAFC"]} />
+          <ambientLight intensity={0.85} />
+          <directionalLight position={[3, 6, 4]} intensity={1.0} castShadow />
+          <directionalLight position={[-3, 3, -2]} intensity={0.35} />
 
           {/* Auditorium Floor */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
             <planeGeometry args={[10, 8]} />
-            <meshStandardMaterial color="#E4E9D3" roughness={0.95} />
+            <meshStandardMaterial color="#EFF6FF" roughness={0.9} />
           </mesh>
 
           {/* Subtle back-row riser step */}
           <mesh position={[0, 0.125, -0.88]} receiveShadow>
             <boxGeometry args={[6.4, 0.25, 1.4]} />
-            <meshStandardMaterial color="#DCE1CD" roughness={0.9} />
+            <meshStandardMaterial color="#DBEAFE" roughness={0.85} />
           </mesh>
 
           {/* 8 Audience Avatars */}
@@ -184,7 +184,7 @@ export default function VirtualAudience3D({
         </Canvas>
 
         {/* Live reaction status pill in corner */}
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-[#242424]/75 px-2.5 py-0.5 text-[10px] font-medium text-white">
+        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-[#0F172A]/80 px-2.5 py-0.5 text-[10px] font-medium text-white">
           {isAtLongPause
             ? "Long pause detected — audience restless"
             : isPlaying

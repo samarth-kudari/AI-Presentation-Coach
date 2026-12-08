@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        windowBar: "#736B55",
-        canvas: "#FAFBF6",
-        player: "#242424",
-        olive: "#6F7D50",
-        terracotta: "#A8381B",
-        sage: "#E4E9D3",
-        sageLight: "#F2F4EA",
-        amberWarm: "#D97E24",
-        creamDot: "#E6E7D5",
+        windowBar: "#1E293B",
+        canvas: "#F8FAFC",
+        player: "#0F172A",
+        olive: "#2563EB",
+        terracotta: "#EF4444",
+        sage: "#EFF6FF",
+        sageLight: "#FFFFFF",
+        amberWarm: "#F59E0B",
+        creamDot: "#DBEAFE",
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "-apple-system", "sans-serif"],
@@ -20,8 +20,8 @@ export default {
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        studio: "0 20px 50px -12px rgba(36, 36, 36, 0.14), 0 4px 16px -4px rgba(115, 107, 85, 0.10)",
-        card: "0 2px 10px -2px rgba(36, 36, 36, 0.05)",
+        studio: "0 24px 55px -12px rgba(15, 23, 42, 0.16), 0 6px 20px -4px rgba(37, 99, 235, 0.10)",
+        card: "0 2px 10px -2px rgba(15, 23, 42, 0.06)",
       },
     },
   },

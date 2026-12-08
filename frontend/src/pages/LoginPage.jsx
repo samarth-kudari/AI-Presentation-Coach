@@ -118,17 +118,17 @@ export default function LoginPage({ onAuthSuccess }) {
   return (
     <div className="animate-studio-in grid grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-12 lg:items-stretch lg:gap-8">
       {/* Left Studio Editorial Showcase */}
-      <section className="flex flex-col justify-between rounded-2xl border border-[#DCE1CD] bg-[#E4E9D3]/75 p-6 shadow-card lg:col-span-5">
+      <section className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-6 shadow-card lg:col-span-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6F7D50]/25 bg-[#FAFBF6] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#6F7D50]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
             <Mic className="h-3.5 w-3.5" />
             Voice · Vision · AI Coach
           </span>
 
-          <h2 className="mt-4 font-display text-2xl font-bold leading-snug text-[#242424] sm:text-3xl">
+          <h2 className="mt-4 font-display text-2xl font-bold leading-snug text-[#0F172A] sm:text-3xl">
             Rehearse clearly before the room goes quiet.
           </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-[#736B55]">
+          <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
             Record live or upload a talk to measure pacing, delivery warmth, and visual presence in one focused studio.
           </p>
 
@@ -136,14 +136,14 @@ export default function LoginPage({ onAuthSuccess }) {
             {highlights.map(({ icon: Icon, title, desc }) => (
               <li
                 key={title}
-                className="flex items-start gap-3 rounded-xl border border-[#DCE1CD]/90 bg-[#FAFBF6]/90 p-3"
+                className="flex items-start gap-3 rounded-xl border border-[#DBEAFE] bg-white p-3 shadow-sm"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#6F7D50]/15 text-[#6F7D50]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/12 text-[#2563EB]">
                   <Icon className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-[#242424]">{title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-[#736B55]">{desc}</p>
+                  <p className="text-xs font-bold text-[#0F172A]">{title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#475569]">{desc}</p>
                 </div>
               </li>
             ))}
@@ -151,18 +151,18 @@ export default function LoginPage({ onAuthSuccess }) {
         </div>
 
         {/* Instant Free Demo Guest Card */}
-        <div className="mt-6 rounded-xl border border-[#A8381B]/20 bg-[#FAFBF6] p-4">
+        <div className="mt-6 rounded-xl border border-[#FECACA] bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-[#242424]">Want a quick walkthrough?</p>
-              <p className="mt-0.5 text-[11px] text-[#736B55]">
+              <p className="text-xs font-bold text-[#0F172A]">Want a quick walkthrough?</p>
+              <p className="mt-0.5 text-[11px] text-[#475569]">
                 Jump straight into the studio with no sign-up required.
               </p>
             </div>
             <button
               type="button"
               onClick={handleDemoGuest}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#A8381B] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#8e2f16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8381B]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
             >
               <span>Demo Guest</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -173,26 +173,26 @@ export default function LoginPage({ onAuthSuccess }) {
 
       {/* Right Accessible Auth Card */}
       <section className="flex items-center justify-center lg:col-span-7">
-        <div className="w-full max-w-md rounded-2xl border border-[#DCE1CD] bg-[#F2F4EA] p-6 shadow-card sm:p-8">
+        <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-card sm:p-8">
           <div className="mb-5">
-            <h2 className="font-display text-xl font-bold text-[#242424] sm:text-2xl">
+            <h2 className="font-display text-xl font-bold text-[#0F172A] sm:text-2xl">
               {mode === "login" ? "Welcome back" : "Create your studio account"}
             </h2>
-            <p className="mt-1 text-xs text-[#736B55]">
+            <p className="mt-1 text-xs text-[#475569]">
               Private presentation history & personalized coaching feedback.
             </p>
           </div>
 
           {/* Sign In / Create Account Mode Switcher with non-color-only border indicator */}
-          <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#E4E9D3] p-1 text-xs font-semibold">
+          <div className="mb-5 grid grid-cols-2 rounded-xl bg-[#F1F5F9] p-1 text-xs font-semibold">
             <button
               type="button"
               aria-pressed={mode === "login"}
               onClick={() => switchMode("login")}
-              className={`rounded-lg border-b-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+              className={`rounded-lg border-b-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 mode === "login"
-                  ? "border-[#A8381B] bg-[#736B55] text-white shadow-sm"
-                  : "border-transparent text-[#242424] hover:text-[#736B55]"
+                  ? "border-[#EF4444] bg-[#1E293B] text-white shadow-sm"
+                  : "border-transparent text-[#0F172A] hover:text-[#2563EB]"
               }`}
             >
               Sign In
@@ -201,10 +201,10 @@ export default function LoginPage({ onAuthSuccess }) {
               type="button"
               aria-pressed={mode === "register"}
               onClick={() => switchMode("register")}
-              className={`rounded-lg border-b-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55] ${
+              className={`rounded-lg border-b-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 mode === "register"
-                  ? "border-[#A8381B] bg-[#736B55] text-white shadow-sm"
-                  : "border-transparent text-[#242424] hover:text-[#736B55]"
+                  ? "border-[#EF4444] bg-[#1E293B] text-white shadow-sm"
+                  : "border-transparent text-[#0F172A] hover:text-[#2563EB]"
               }`}
             >
               Create Account
@@ -215,7 +215,7 @@ export default function LoginPage({ onAuthSuccess }) {
           {errorMessage && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-xl border border-[#A8381B]/35 bg-[#A8381B]/10 px-3.5 py-2.5 text-xs font-medium text-[#A8381B]"
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[#EF4444]/35 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
@@ -228,12 +228,12 @@ export default function LoginPage({ onAuthSuccess }) {
               <div>
                 <label
                   htmlFor="auth-full-name"
-                  className="mb-1 block text-xs font-semibold text-[#242424]"
+                  className="mb-1 block text-xs font-semibold text-[#0F172A]"
                 >
                   Full Name
                 </label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#736B55]" />
+                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#475569]" />
                   <input
                     id="auth-full-name"
                     name="name"
@@ -247,11 +247,11 @@ export default function LoginPage({ onAuthSuccess }) {
                     aria-invalid={fullNameInvalid}
                     aria-describedby={fullNameInvalid ? "auth-name-error" : undefined}
                     placeholder="Samarth Kudari"
-                    className="studio-input w-full rounded-xl border border-[#DCE1CD] bg-[#FAFBF6] py-2 pl-9 pr-3 text-sm text-[#242424] transition focus:border-[#736B55] focus:outline-none focus:ring-2 focus:ring-[#736B55]/20"
+                    className="studio-input w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#0F172A] transition focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                   />
                 </div>
                 {fullNameInvalid && (
-                  <p id="auth-name-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#A8381B]">
+                  <p id="auth-name-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#DC2626]">
                     <AlertCircle className="h-3 w-3 shrink-0" />
                     Please enter your name (at least 2 characters).
                   </p>
@@ -262,12 +262,12 @@ export default function LoginPage({ onAuthSuccess }) {
             <div>
               <label
                 htmlFor="auth-email"
-                className="mb-1 block text-xs font-semibold text-[#242424]"
+                className="mb-1 block text-xs font-semibold text-[#0F172A]"
               >
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#736B55]" />
+                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#475569]" />
                 <input
                   id="auth-email"
                   name="email"
@@ -283,11 +283,11 @@ export default function LoginPage({ onAuthSuccess }) {
                   aria-invalid={emailInvalid}
                   aria-describedby={emailInvalid ? "auth-email-error" : undefined}
                   placeholder="you@college.edu"
-                  className="studio-input w-full rounded-xl border border-[#DCE1CD] bg-[#FAFBF6] py-2 pl-9 pr-3 text-sm text-[#242424] transition focus:border-[#736B55] focus:outline-none focus:ring-2 focus:ring-[#736B55]/20"
+                  className="studio-input w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#0F172A] transition focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                 />
               </div>
               {emailInvalid && (
-                <p id="auth-email-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#A8381B]">
+                <p id="auth-email-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#DC2626]">
                   <AlertCircle className="h-3 w-3 shrink-0" />
                   Enter a valid email address (for example, name@college.edu).
                 </p>
@@ -298,17 +298,17 @@ export default function LoginPage({ onAuthSuccess }) {
               <div className="mb-1 flex items-baseline justify-between gap-2">
                 <label
                   htmlFor="auth-password"
-                  className="block text-xs font-semibold text-[#242424]"
+                  className="block text-xs font-semibold text-[#0F172A]"
                 >
                   Password
                 </label>
                 {/* Password rule placed ABOVE input so autofill popups or mobile keyboards never cover it */}
-                <span id="auth-password-hint" className="text-[11px] text-[#736B55]">
+                <span id="auth-password-hint" className="text-[11px] text-[#475569]">
                   Minimum 6 characters
                 </span>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#736B55]" />
+                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#475569]" />
                 <input
                   id="auth-password"
                   name="password"
@@ -325,20 +325,20 @@ export default function LoginPage({ onAuthSuccess }) {
                     passwordInvalid ? "auth-password-hint auth-password-error" : "auth-password-hint"
                   }
                   placeholder="Enter your password"
-                  className="studio-input w-full rounded-xl border border-[#DCE1CD] bg-[#FAFBF6] py-2 pl-9 pr-10 text-sm text-[#242424] transition focus:border-[#736B55] focus:outline-none focus:ring-2 focus:ring-[#736B55]/20"
+                  className="studio-input w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-2 pl-9 pr-10 text-sm text-[#0F172A] transition focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
-                  className="absolute right-2.5 top-2 rounded-md p-0.5 text-[#736B55] transition hover:text-[#242424] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#736B55]"
+                  className="absolute right-2.5 top-2 rounded-md p-0.5 text-[#475569] transition hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {passwordInvalid && (
-                <p id="auth-password-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#A8381B]">
+                <p id="auth-password-error" className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#DC2626]">
                   <AlertCircle className="h-3 w-3 shrink-0" />
                   Password must be at least 6 characters long.
                 </p>
@@ -348,7 +348,7 @@ export default function LoginPage({ onAuthSuccess }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#6F7D50] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5e6b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F7D50] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{mode === "login" ? "Sign In" : "Create Free Account"}</span>
