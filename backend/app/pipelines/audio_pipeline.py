@@ -215,6 +215,7 @@ def analyze_pauses(frame_labels: list[tuple[float, float, bool]]) -> dict[str, A
             "pause_count": 0,
             "avg_pause_length": 0.0,
             "long_pauses": [],
+            "all_pauses": [],
         }
 
     total_duration = frame_labels[-1][1]
@@ -245,6 +246,11 @@ def analyze_pauses(frame_labels: list[tuple[float, float, bool]]) -> dict[str, A
         for start, end in pauses
         if (end - start) > LONG_PAUSE_THRESHOLD_SEC
     ]
+    all_pauses = [
+        [round(start, 3), round(end, 3)]
+        for start, end in pauses
+        if (end - start) >= 0.45
+    ]
 
     return {
         "total_duration_sec": round(total_duration, 3),
@@ -252,6 +258,86 @@ def analyze_pauses(frame_labels: list[tuple[float, float, bool]]) -> dict[str, A
         "pause_count": len(pauses),
         "avg_pause_length": round(float(np.mean(pause_durations)), 3) if pause_durations else 0.0,
         "long_pauses": long_pauses,
+        "all_pauses": all_pauses,
+    }
+
+
+PAUSE_TYPE_META: dict[str, tuple[str, str]] = {
+    "micro": ("Micro-pause", "0.5 – 1 sec"),
+    "emphasis": ("Emphasis pause", "1.5 – 3 sec"),
+    "transition": ("Transition pause", "2 – 4 sec"),
+    "reflection": ("Reflection / Question", "3 – 5 sec"),
+    "extended": ("Extended silence", "> 5 sec"),
+}
+
+_TRANSITION_CUES = ("next", "now", "moving", "slide", "second", "third", "finally", "turning", "look")
+_QUESTION_STARTERS = ("why", "how", "what", "who", "when", "where", "imagine", "have", "would", "could")
+
+
+def classify_pauses(
+    pauses: list[list[float]],
+    words: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Differentiate pauses >= 0.45s into Micro, Emphasis, Transition, Reflection, or Extended."""
+    counts = {"micro": 0, "emphasis": 0, "transition": 0, "reflection": 0, "extended": 0}
+    events: list[dict[str, Any]] = []
+
+    for pair in pauses:
+        if len(pair) < 2:
+            continue
+        p_start, p_end = float(pair[0]), float(pair[1])
+        dur = round(max(0.0, p_end - p_start), 2)
+        if dur < 0.45:
+            continue
+
+        # Context clues from ASR word timestamps if present
+        prev_words: list[str] = []
+        next_words: list[str] = []
+        if words:
+            prev_words = [
+                str(w.get("word", "")).strip()
+                for w in words
+                if float(w.get("end", 0.0)) <= p_start + 0.15
+            ][-4:]
+            next_words = [
+                str(w.get("word", "")).strip().lower().strip(".,!?")
+                for w in words
+                if float(w.get("start", 0.0)) >= p_end - 0.15
+            ][:4]
+
+        prev_text = " ".join(prev_words).lower()
+        ended_with_q = bool(prev_words and prev_words[-1].endswith("?"))
+        has_q_starter = any(tok.strip(".,!?") in _QUESTION_STARTERS for tok in prev_words)
+        has_transition_cue = any(tok in _TRANSITION_CUES for tok in next_words)
+
+        if dur <= 1.25:
+            ptype = "micro"
+        elif dur > 5.5:
+            ptype = "extended"
+        elif (ended_with_q and dur >= 1.8) or (has_q_starter and dur >= 2.6) or (dur >= 3.4):
+            ptype = "reflection"
+        elif (has_transition_cue and dur >= 1.6) or (dur >= 2.25):
+            ptype = "transition"
+        else:
+            ptype = "emphasis"
+
+        counts[ptype] += 1
+        label, sweet_spot = PAUSE_TYPE_META[ptype]
+        events.append(
+            {
+                "type": ptype,
+                "label": label,
+                "sweet_spot": sweet_spot,
+                "start": round(p_start, 3),
+                "end": round(p_end, 3),
+                "duration": dur,
+            }
+        )
+
+    return {
+        **counts,
+        "total": sum(counts.values()),
+        "events": events,
     }
 
 
@@ -437,6 +523,7 @@ def extract_audio_features(
         "pause_count": pause_stats["pause_count"],
         "avg_pause_length": pause_stats["avg_pause_length"],
         "long_pauses": pause_stats["long_pauses"],
+        "all_pauses": pause_stats["all_pauses"],
         "total_duration_sec": pause_stats["total_duration_sec"],
         "active_speech_sec": pause_stats["active_speech_sec"],
         "waveform_bars": waveform_bars,

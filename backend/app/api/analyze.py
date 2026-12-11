@@ -58,6 +58,29 @@ class VisualMetricsResponse(BaseModel):
     visual_tips: list[str] = Field(default_factory=list)
 
 
+class PauseEventResponse(BaseModel):
+    """Classified pause event with presentation role and target sweet spot."""
+
+    type: Literal["micro", "emphasis", "transition", "reflection", "extended"]
+    label: str
+    sweet_spot: str
+    start: float
+    end: float
+    duration: float
+
+
+class PauseBreakdownResponse(BaseModel):
+    """Counts and typed events across Micro, Emphasis, Transition, and Reflection pauses."""
+
+    micro: int = 0
+    emphasis: int = 0
+    transition: int = 0
+    reflection: int = 0
+    extended: int = 0
+    total: int = 0
+    events: list[PauseEventResponse] = Field(default_factory=list)
+
+
 class AnalyzeResponse(BaseModel):
     """Exact JSON payload returned by ``POST /api/analyze``."""
 
@@ -71,6 +94,7 @@ class AnalyzeResponse(BaseModel):
     wpm: float
     filler_words: FillerWordsSummary
     pause_timestamps: list[list[float]]
+    pause_breakdown: PauseBreakdownResponse | None = None
     visual_metrics: VisualMetricsResponse | None = None
 
 
@@ -121,6 +145,11 @@ async def analyze_presentation(
         wpm=result["wpm"],
         filler_words=FillerWordsSummary(**result["filler_words"]),
         pause_timestamps=result["pause_timestamps"],
+        pause_breakdown=(
+            PauseBreakdownResponse(**result["pause_breakdown"])
+            if result.get("pause_breakdown")
+            else None
+        ),
         visual_metrics=(
             VisualMetricsResponse(**result["visual_metrics"])
             if result.get("visual_metrics")

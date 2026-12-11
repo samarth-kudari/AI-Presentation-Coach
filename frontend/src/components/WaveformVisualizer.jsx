@@ -10,16 +10,42 @@ function formatStamp(seconds) {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+const PAUSE_STYLE = {
+  micro: {
+    color: "#F59E0B",
+    short: "Micro (0.5–1s)",
+    pill: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] hover:bg-[#FEF3C7]",
+  },
+  emphasis: {
+    color: "#10B981",
+    short: "Emphasis (1.5–3s)",
+    pill: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]",
+  },
+  transition: {
+    color: "#7C3AED",
+    short: "Transition (2–4s)",
+    pill: "border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9] hover:bg-[#EDE9FE]",
+  },
+  reflection: {
+    color: "#EF4444",
+    short: "Reflection (3–5s)",
+    pill: "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2]",
+  },
+  extended: {
+    color: "#B91C1C",
+    short: "Extended (>5s)",
+    pill: "border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B] hover:bg-[#FEE2E2]",
+  },
+};
+
 /**
- * 60-bar vertical audio waveform visualizer with accurate envelope heights,
- * click-and-drag timeline scrubbing, pause jump chips, and a pixel-aligned playhead.
- *
- * - Cobalt blue (#2563EB) bars = speech envelope
- * - Coral red (#EF4444) bars = long pauses (> 1.2s detected by AssemblyAI / VAD)
+ * High-resolution vertical audio waveform visualizer with differentiated pause colors
+ * (Micro, Emphasis, Transition, Reflection), click-and-drag scrubbing, and jump chips.
  */
 export default function WaveformVisualizer({
   bars = [],
   pauseTimestamps = [],
+  pauseBreakdown = null,
   currentTime = 0,
   duration = 0,
   onSeek,
@@ -41,32 +67,64 @@ export default function WaveformVisualizer({
     onSeek?.(Number((ratio * duration).toFixed(2)));
   };
 
+  const events =
+    pauseBreakdown?.events?.length > 0
+      ? pauseBreakdown.events
+      : (pauseTimestamps || []).map(([start, end]) => {
+          const dur = Number(Math.max(0.1, end - start).toFixed(2));
+          const type = dur >= 3.4 ? "reflection" : dur >= 2.25 ? "transition" : "emphasis";
+          return {
+            type,
+            label: PAUSE_STYLE[type].short,
+            start,
+            end,
+            duration: dur,
+          };
+        });
+
   return (
     <div className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-card">
-      {/* Compact studio header + live hover timestamp & energy readout */}
+      {/* Compact studio header + 4-pause legend + live hover timestamp */}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-3 font-medium text-[#475569]">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2.5 font-medium text-[#475569]">
+          <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
             Speech
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+            Micro (0.5–1s)
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+            Emphasis (1.5–3s)
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-[#7C3AED]" />
+            Transition (2–4s)
+          </span>
+          <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
-            Long pause (&gt;1.2s)
+            Reflection (3–5s)
           </span>
         </div>
 
         {hasAudio && hoveredBar ? (
           <span
-            className={`animate-studio-pop rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
-              hoveredBar.is_long_pause
-                ? "bg-[#EF4444]/15 text-[#DC2626]"
-                : "bg-[#2563EB]/15 text-[#1D4ED8]"
-            }`}
+            className="animate-studio-pop rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums"
+            style={{
+              backgroundColor: hoveredBar.pause_type
+                ? `${(PAUSE_STYLE[hoveredBar.pause_type] || PAUSE_STYLE.reflection).color}20`
+                : "#2563EB20",
+              color: hoveredBar.pause_type
+                ? (PAUSE_STYLE[hoveredBar.pause_type] || PAUSE_STYLE.reflection).color
+                : "#1D4ED8",
+            }}
           >
             {formatStamp(hoveredBar.timestamp ?? 0)} ·{" "}
-            {Math.round((hoveredBar.amplitude ?? 0) * 100)}% energy ·{" "}
-            {hoveredBar.is_long_pause ? "Long Pause" : "Speech"}
+            {Math.round((hoveredBar.amplitude ?? 0) * 100)}% ·{" "}
+            {hoveredBar.pause_label ||
+              (hoveredBar.is_long_pause ? "Long Pause (>1.2s)" : "Speech")}
           </span>
         ) : (
           <span className="text-[#64748B]">
@@ -77,7 +135,7 @@ export default function WaveformVisualizer({
         )}
       </div>
 
-      {/* Padded wrapper + exact inner bar track so playhead aligns 1:1 with Bar 0..59 */}
+      {/* Padded wrapper + exact inner bar track so playhead aligns 1:1 with Bar 0..N */}
       <div className="rounded-xl bg-[#F1F5F9] px-3 py-2.5">
         <div
           ref={trackRef}
@@ -113,12 +171,18 @@ export default function WaveformVisualizer({
           )}
 
           {bars.map((bar, index) => {
-            // Allow quiet dips & pauses to visibly drop to 6% while strong speech hits 100%
             const heightPct = hasAudio
               ? Math.max(6, Math.min(100, Math.round((bar.amplitude ?? 0.15) * 100)))
               : 16;
-            const isPause = Boolean(bar.is_long_pause);
+            const pType = bar.pause_type || (bar.is_long_pause ? "reflection" : null);
             const barPassed = hasAudio && (bar.timestamp ?? 0) <= currentTime;
+            const barColor = !hasAudio
+              ? "rgba(148, 163, 184, 0.4)"
+              : pType && PAUSE_STYLE[pType]
+                ? PAUSE_STYLE[pType].color
+                : barPassed
+                  ? "#2563EB"
+                  : "rgba(37, 99, 235, 0.58)";
 
             return (
               <button
@@ -134,23 +198,15 @@ export default function WaveformVisualizer({
                 title={
                   !hasAudio
                     ? "Upload or record audio to inspect waveform"
-                    : isPause
-                      ? `${formatStamp(bar.timestamp ?? 0)} — Long pause (>1.2s) • Click to jump`
+                    : pType && PAUSE_STYLE[pType]
+                      ? `${formatStamp(bar.timestamp ?? 0)} — ${PAUSE_STYLE[pType].short} • Click to jump`
                       : `${formatStamp(bar.timestamp ?? 0)} — ${Math.round((bar.amplitude ?? 0) * 100)}% energy • Click to jump`
                 }
                 aria-label={`Jump to ${formatStamp(bar.timestamp ?? 0)}`}
-                style={{ height: `${heightPct}%` }}
+                style={{ height: `${heightPct}%`, backgroundColor: barColor }}
                 className={`flex-1 origin-bottom rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                   bars.length > 90 ? "min-w-[1px]" : "min-w-[2px]"
-                } ${
-                  !hasAudio
-                    ? "cursor-default bg-[#94A3B8]/40"
-                    : isPause
-                      ? "bg-[#EF4444] hover:scale-y-110 hover:brightness-110"
-                      : barPassed
-                        ? "bg-[#2563EB] hover:scale-y-110"
-                        : "bg-[#2563EB]/60 hover:scale-y-110 hover:bg-[#2563EB]"
-                }`}
+                } ${hasAudio ? "hover:scale-y-110 hover:brightness-110" : "cursor-default"}`}
               />
             );
           })}
@@ -168,20 +224,47 @@ export default function WaveformVisualizer({
         )}
       </div>
 
-      {/* Quick-jump badges for detected long pauses (>1.2s) */}
-      {hasAudio && pauseTimestamps.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="font-semibold text-[#DC2626]">Jump to pause:</span>
-          {pauseTimestamps.slice(0, 6).map(([pStart, pEnd], idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => onSeek?.(pStart)}
-              className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#DC2626] transition hover:bg-[#FEE2E2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
-            >
-              {formatStamp(pStart)} ({Math.max(0.1, pEnd - pStart).toFixed(1)}s)
-            </button>
-          ))}
+      {/* Typed Pause Breakdown Counts & Quick-Jump Chips */}
+      {hasAudio && events.length > 0 && (
+        <div className="mt-2.5 space-y-2">
+          {pauseBreakdown && (
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-[#475569]">
+              <span className="rounded bg-[#FFFBEB] px-2 py-0.5 text-[#B45309]">
+                Micro: {pauseBreakdown.micro ?? 0}
+              </span>
+              <span className="rounded bg-[#ECFDF5] px-2 py-0.5 text-[#047857]">
+                Emphasis: {pauseBreakdown.emphasis ?? 0}
+              </span>
+              <span className="rounded bg-[#F5F3FF] px-2 py-0.5 text-[#6D28D9]">
+                Transition: {pauseBreakdown.transition ?? 0}
+              </span>
+              <span className="rounded bg-[#FEF2F2] px-2 py-0.5 text-[#DC2626]">
+                Reflection: {pauseBreakdown.reflection ?? 0}
+              </span>
+              {(pauseBreakdown.extended ?? 0) > 0 && (
+                <span className="rounded bg-[#FEF2F2] px-2 py-0.5 text-[#991B1B]">
+                  Extended &gt;5s: {pauseBreakdown.extended}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="font-semibold text-[#475569]">Jump to pause:</span>
+            {events.slice(0, 7).map((ev, idx) => {
+              const st = PAUSE_STYLE[ev.type] || PAUSE_STYLE.reflection;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => onSeek?.(ev.start)}
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${st.pill}`}
+                >
+                  {ev.type[0].toUpperCase() + ev.type.slice(1)} {formatStamp(ev.start)} ({ev.duration}s)
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

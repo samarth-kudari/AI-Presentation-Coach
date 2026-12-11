@@ -48,6 +48,15 @@ export const INITIAL_ANALYSIS = {
     },
   },
   pause_timestamps: [],
+  pause_breakdown: {
+    micro: 0,
+    emphasis: 0,
+    transition: 0,
+    reflection: 0,
+    extended: 0,
+    total: 0,
+    events: [],
+  },
   visual_metrics: null,
   previewDurationSec: 0,
 };

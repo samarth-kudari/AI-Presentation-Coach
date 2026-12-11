@@ -116,22 +116,49 @@ export async function extractHighResWaveformBars(fileOrBlob) {
 }
 
 /**
- * Overlay exact backend `pause_timestamps` ([[startSec, endSec], ...]) onto
- * high-resolution local waveform bars so red pauses align accurately with silence.
+ * Overlay classified backend pauses (Micro, Emphasis, Transition, Reflection, Extended)
+ * onto high-resolution local waveform bars so every bar reflects its exact pause role.
  */
-export function mergeWaveformWithPauses(localBars, pauseTimestamps = []) {
+export function mergeWaveformWithPauses(
+  localBars,
+  pauseEvents = [],
+  pauseTimestamps = []
+) {
   if (!localBars?.length) return null;
+
+  const normalizedEvents =
+    pauseEvents && pauseEvents.length > 0
+      ? pauseEvents
+      : (pauseTimestamps || []).map(([pStart, pEnd]) => ({
+          type: pEnd - pStart >= 3.4 ? "reflection" : pEnd - pStart >= 2.25 ? "transition" : "emphasis",
+          label: pEnd - pStart >= 3.4 ? "Reflection / Question" : pEnd - pStart >= 2.25 ? "Transition pause" : "Emphasis pause",
+          sweet_spot: pEnd - pStart >= 3.4 ? "3 – 5 sec" : pEnd - pStart >= 2.25 ? "2 – 4 sec" : "1.5 – 3 sec",
+          start: pStart,
+          end: pEnd,
+        }));
+
   return localBars.map((bar) => {
     const barDur = Math.max(1e-4, bar.end - bar.start);
-    const isPause = (pauseTimestamps || []).some(([pStart, pEnd]) => {
-      const overlap = Math.min(bar.end, pEnd) - Math.max(bar.start, pStart);
-      if (overlap <= 0) return false;
-      const pMid = 0.5 * (pStart + pEnd);
-      return (bar.start <= pMid && pMid < bar.end) || overlap >= Math.min(0.45 * barDur, 0.9);
-    });
+    let matchedEvent = null;
+
+    for (const ev of normalizedEvents) {
+      const overlap = Math.min(bar.end, ev.end) - Math.max(bar.start, ev.start);
+      if (overlap <= 0) continue;
+      const pMid = 0.5 * (ev.start + ev.end);
+      if ((bar.start <= pMid && pMid < bar.end) || overlap >= Math.min(0.45 * barDur, 0.9)) {
+        matchedEvent = ev;
+        break;
+      }
+    }
+
+    const pauseType = matchedEvent ? matchedEvent.type : null;
+    const isLongPause = pauseType !== null && pauseType !== "micro";
+
     return {
-      amplitude: isPause ? bar.quietAmplitude : bar.amplitude,
-      is_long_pause: isPause,
+      amplitude: matchedEvent ? bar.quietAmplitude : bar.amplitude,
+      is_long_pause: isLongPause,
+      pause_type: pauseType,
+      pause_label: matchedEvent ? `${matchedEvent.label} (${matchedEvent.sweet_spot})` : null,
       timestamp: bar.timestamp,
     };
   });

@@ -186,6 +186,7 @@ def test_fastapi_health_cors_and_analyze_endpoint(tmp_path: Path) -> None:
         "wpm",
         "filler_words",
         "pause_timestamps",
+        "pause_breakdown",
         "visual_metrics",
     }
     assert set(payload["scores"].keys()) == {"expressiveness", "audience_enjoyment", "clarity_pace"}

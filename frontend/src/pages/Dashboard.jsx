@@ -222,13 +222,17 @@ export default function Dashboard({ user }) {
     }
   };
 
-  // Merge high-resolution browser-decoded bars with backend pause timestamps (fallback to backend 60 bars)
+  // Merge high-resolution browser-decoded bars with differentiated backend pause types
   const displayedWaveformBars = useMemo(() => {
-    const merged = mergeWaveformWithPauses(localWaveform, analysis.pause_timestamps);
+    const merged = mergeWaveformWithPauses(
+      localWaveform,
+      analysis.pause_breakdown?.events,
+      analysis.pause_timestamps
+    );
     return merged || analysis.waveform_bars;
-  }, [localWaveform, analysis.pause_timestamps, analysis.waveform_bars]);
+  }, [localWaveform, analysis.pause_breakdown, analysis.pause_timestamps, analysis.waveform_bars]);
 
-  // Check whether the playback cursor is currently inside a coral-red long pause (>1.2s)
+  // Check whether the playback cursor is currently inside a >1.2s pause
   const barStep = duration > 0 ? duration / Math.max(1, displayedWaveformBars?.length || 60) : 0.25;
   const isAtLongPause =
     (analysis.pause_timestamps || []).some(
@@ -244,7 +248,11 @@ export default function Dashboard({ user }) {
     (analysis.wpm ?? 0) > 0 ||
     Boolean(mediaUrl);
   const fillerTotal = analysis.filler_words?.total ?? 0;
-  const pauseCount = analysis.pause_timestamps?.length ?? 0;
+  const pb = analysis.pause_breakdown;
+  const pauseCount = pb?.total ?? analysis.pause_timestamps?.length ?? 0;
+  const pauseHint = pb && pauseCount > 0
+    ? `M:${pb.micro ?? 0} · E:${pb.emphasis ?? 0} · T:${pb.transition ?? 0} · R:${pb.reflection ?? 0}`
+    : "Micro · Emphasis · Transition · Reflection";
   const visualMetrics = analysis.visual_metrics;
   const visualPresenceValue =
     visualMetrics && visualMetrics.eye_contact_pct != null && visualMetrics.posture_score != null
@@ -271,9 +279,9 @@ export default function Dashboard({ user }) {
     {
       label: "Pause Tracker",
       value: `${pauseCount}`,
-      hint: "Long pauses (>1.2s) flagged",
+      hint: pauseHint,
       icon: Activity,
-      accent: pauseCount > 0 ? "#EF4444" : "#475569",
+      accent: (pb?.extended ?? 0) > 0 ? "#EF4444" : "#2563EB",
     },
     {
       label: "Stage Presence",
@@ -420,6 +428,7 @@ export default function Dashboard({ user }) {
           <WaveformVisualizer
             bars={displayedWaveformBars}
             pauseTimestamps={analysis.pause_timestamps}
+            pauseBreakdown={analysis.pause_breakdown}
             currentTime={currentTime}
             duration={duration}
             onSeek={handleSeekToTimestamp}
@@ -443,10 +452,17 @@ export default function Dashboard({ user }) {
         // Split structured coaching clauses like "Pacing (...): ... Pause Control: ..."
         const coachPoints = rawSuggestion
           .split(
-            /(?=(?:Pacing\s*\([^)]*\)|Pause Control|Filler Cleanup|Vocal Expressiveness\s*\([^)]*\)|Script Polish|Eye Contact\s*\([^)]*\)|Posture & Framing\s*\([^)]*\)|Hand Gestures\s*\([^)]*\)|Camera Setup Tip)\s*:)/g
+            /(?=(?:Pacing\s*\([^)]*\)|Micro-pauses\s*\([^)]*\)|Emphasis & Transition\s*\([^)]*\)|Reflection \/ Question\s*\([^)]*\)|Pause Control|Filler Cleanup|Vocal Expressiveness\s*\([^)]*\)|Script Polish|Eye Contact\s*\([^)]*\)|Posture & Framing\s*\([^)]*\)|Hand Gestures\s*\([^)]*\)|Camera Setup Tip)\s*:)/g
           )
           .map((item) => item.trim())
           .filter(Boolean);
+
+        const pauseSweetSpots = [
+          { name: "Micro-pause", range: "0.5 – 1s", use: "Breathe between clauses & replace fillers", pill: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]" },
+          { name: "Emphasis pause", range: "1.5 – 3s", use: "Before/after a key stat or punchline", pill: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]" },
+          { name: "Transition pause", range: "2 – 4s", use: "Switching slides, topics, or stage spot", pill: "bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]" },
+          { name: "Reflection / Question", range: "3 – 5s", use: "After rhetorical questions or dense charts", pill: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]" },
+        ];
 
         const defaultBodyTips = [
           "Eye Contact: Keep your gaze locked near the camera lens for 70%+ of your talk rather than reading slides.",
@@ -506,6 +522,22 @@ export default function Dashboard({ user }) {
                   );
                 })}
               </ul>
+
+              {/* 4-Pause Sweet-Spot Reference Strip */}
+              <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {pauseSweetSpots.map((ps) => (
+                  <div
+                    key={ps.name}
+                    className={`rounded-xl border px-3 py-2 text-xs ${ps.pill}`}
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>{ps.name}</span>
+                      <span className="font-mono">{ps.range}</span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] opacity-90">{ps.use}</p>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Right Card: Body Capture Metrics & Stage Presence Tips */}

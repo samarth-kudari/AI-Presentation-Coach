@@ -45,12 +45,14 @@ from xgboost import XGBClassifier, XGBRegressor
 
 from app.pipelines.audio_pipeline import (
     bar_overlaps_long_pause,
+    classify_pauses,
     extract_audio_features,
 )
 from app.pipelines.dataset_loader import standardize_audio_to_16k
 from app.pipelines.text_pipeline import (
     BERT_EMBEDDING_DIM,
     FASTTEXT_EMBEDDING_DIM,
+    extract_long_pauses_from_words,
     extract_text_features,
 )
 from app.pipelines.video_pipeline import analyze_video_file
@@ -559,8 +561,9 @@ def build_tailored_suggestion(
     filler_word_count: int,
     grammar_error_count: int,
     calibration: dict[str, float],
+    pause_breakdown: dict[str, Any] | None = None,
 ) -> str:
-    """Create a detailed, actionable multi-point coaching summary tailored to the speaker's metrics."""
+    """Create a detailed, multi-point coaching summary tailored to pace, 4 pause types, fillers & delivery."""
     tips: list[str] = []
     target_wpm = calibration["wpm_mean"]
     wpm_std = calibration["wpm_std"]
@@ -575,30 +578,65 @@ def build_tailored_suggestion(
         elif wpm > target_wpm + wpm_std:
             tips.append(
                 f"Pacing ({wpm:.0f} WPM): You are rushing past the ~{target_wpm:.0f} WPM benchmark. "
-                "Insert crisp 0.5s breaths after key data points so complex ideas have room to land."
+                "Insert crisp 0.5–1s micro-pauses after key data points so complex ideas have room to land."
             )
         else:
             tips.append(
                 f"Pacing ({wpm:.0f} WPM): Well-balanced speaking speed near the ~{target_wpm:.0f} WPM sweet spot—use intentional micro-slowdowns before punchlines for extra impact."
             )
 
-    # 2. Long Pauses (>1.2s)
-    if long_pauses:
-        preview_times = ", ".join(f"{p[0]:.1f}s" for p in long_pauses[:3])
+    # 2. Differentiated Pause Strategy (Micro 0.5-1s, Emphasis 1.5-3s, Transition 2-4s, Reflection 3-5s)
+    pb = pause_breakdown or {}
+    micro_n = int(pb.get("micro", 0))
+    emph_n = int(pb.get("emphasis", 0))
+    trans_n = int(pb.get("transition", 0))
+    refl_n = int(pb.get("reflection", 0))
+    ext_n = int(pb.get("extended", 0))
+
+    if micro_n == 0 or filler_word_count > 1:
         tips.append(
-            f"Pause Control: Detected {len(long_pauses)} awkward silence(s) longer than 1.2s (around {preview_times}). "
-            "Bridge slide transitions with a short transition phrase instead of losing momentum."
+            f"Micro-pauses (0.5–1s): Detected {micro_n} micro-pause(s) and {filler_word_count} filler word(s). "
+            "Pause silently for 0.5–1s between sentences to breathe instead of saying 'um', 'uh', or 'like'."
         )
     else:
         tips.append(
-            "Pause Control: Smooth flow with zero awkward silences over 1.2s—keep pairing brief 0.5–0.8s beats with your strongest arguments."
+            f"Micro-pauses (0.5–1s): Good breathing rhythm ({micro_n} detected) between clauses, helping keep spoken phrasing clean."
+        )
+
+    if emph_n == 0 and trans_n == 0:
+        tips.append(
+            "Emphasis & Transition (1.5–4s): No 1.5–3s emphasis or 2–4s transition pauses detected. "
+            "Hold a 1.5–3s beat before/after surprising stats or punchlines, and take 2–4s when changing slides or moving on stage."
+        )
+    else:
+        tips.append(
+            f"Emphasis & Transition (1.5–4s): Used {emph_n} emphasis (1.5–3s) and {trans_n} transition (2–4s) pause(s)—"
+            + (
+                "try adding a 1.5–3s beat right around your biggest takeaway so it lands clearly."
+                if emph_n == 0
+                else "great pacing around key takeaways and slide shifts."
+            )
+        )
+
+    if ext_n > 0:
+        tips.append(
+            f"Reflection / Question (3–5s): Detected {refl_n} reflection pause(s) plus {ext_n} overlong silence(s) (>5s). "
+            "Keep rhetorical question or chart-absorption beats in the 3–5s sweet spot so momentum doesn't stall."
+        )
+    elif refl_n > 0:
+        tips.append(
+            f"Reflection / Question (3–5s): Great {refl_n} reflection pause(s) giving listeners time to absorb visuals or rhetorical questions."
+        )
+    else:
+        tips.append(
+            "Reflection / Question (3–5s): After asking a rhetorical question or showing a dense chart, let a 3–5s silence hang so the audience processes it."
         )
 
     # 3. Filler Words
     if filler_word_count > 0:
         tips.append(
-            f"Filler Cleanup: Caught {filler_word_count} filler word(s) such as 'um', 'uh', or 'like'. "
-            "Replace each hesitation with a silent breath—audience trust rises immediately when fillers drop."
+            f"Filler Cleanup: Caught {filler_word_count} filler word(s) ('um', 'uh', 'like', 'basically'). "
+            "Swap each filler with a 0.5–1s micro-pause to boost speaker confidence."
         )
     else:
         tips.append(
@@ -608,7 +646,7 @@ def build_tailored_suggestion(
     # 4. Vocal Expressiveness & Grammar
     if scores["expressiveness"] < 65.0:
         tips.append(
-            f"Vocal Expressiveness ({scores['expressiveness']:.0f}/100): Vary your pitch inflection and stress key verbs/numbers to avoid sounding flat—try Tab 1 (Script Glow-Up) for [EMPHASIS] cues."
+            f"Vocal Expressiveness ({scores['expressiveness']:.0f}/100): Vary your pitch inflection and stress key verbs/numbers to avoid sounding flat—try Script Glow-Up for [EMPHASIS] cues."
         )
     else:
         tips.append(
@@ -774,6 +812,15 @@ def predict_presentation(
             2,
         )
 
+    # Classify every pause >= 0.45s into Micro (0.5-1s), Emphasis (1.5-3s), Transition (2-4s), Reflection (3-5s)
+    words_list = text_res.get("words") or []
+    all_pauses = (
+        extract_long_pauses_from_words(words_list, threshold_sec=0.45)
+        if words_list
+        else audio_res.get("all_pauses", [])
+    )
+    pause_breakdown = classify_pauses(all_pauses, words=words_list)
+
     scores = {
         "expressiveness": expressiveness,
         "audience_enjoyment": audience_enjoyment,
@@ -791,6 +838,7 @@ def predict_presentation(
         filler_word_count=text_res["filler_word_count"],
         grammar_error_count=text_res["grammar_error_count"],
         calibration=calibration,
+        pause_breakdown=pause_breakdown,
     )
     if video_res.get("has_video") and video_res.get("suggestion_tip"):
         suggestion = f"{suggestion} {video_res['suggestion_tip']}".strip()
@@ -807,6 +855,7 @@ def predict_presentation(
             "breakdown": text_res["filler_breakdown"],
         },
         "pause_timestamps": audio_res["long_pauses"],
+        "pause_breakdown": pause_breakdown,
         "used_ml_models": used_ml_models,
         "visual_metrics": video_res,
     }
