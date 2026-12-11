@@ -99,11 +99,17 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
   const [isChatting, setIsChatting] = useState(false);
   const [chatError, setChatError] = useState("");
 
+  const enhanceReqIdRef = useRef(0);
+
   // Sync draftTranscript whenever a new recording is analyzed
   useEffect(() => {
+    enhanceReqIdRef.current += 1;
     setDraftTranscript(analysis?.transcript || "");
     setEnhancedResult(null);
     setDemoResult(null);
+    setEnhanceError("");
+    setDemoError("");
+    setIsEnhancing(false);
     setCopiedScript(false);
   }, [analysis?.transcript]);
 
@@ -146,6 +152,7 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
    * Request a fluent, marker-annotated script from Google Hydrogen.
    */
   const handleEnhanceClick = async () => {
+    const reqId = ++enhanceReqIdRef.current;
     setEnhanceError("");
     setIsEnhancing(true);
     try {
@@ -154,11 +161,17 @@ export default function ScriptCoachTabs({ analysis, attempt1, attempt2 }) {
         fillerWords: analysis?.filler_words,
         pauseTimestamps: analysis?.pause_timestamps,
       });
-      setEnhancedResult(res);
+      if (reqId === enhanceReqIdRef.current) {
+        setEnhancedResult(res);
+      }
     } catch (err) {
-      setEnhanceError(err?.message || "Could not enhance script right now.");
+      if (reqId === enhanceReqIdRef.current) {
+        setEnhanceError(err?.message || "Could not enhance script right now.");
+      }
     } finally {
-      setIsEnhancing(false);
+      if (reqId === enhanceReqIdRef.current) {
+        setIsEnhancing(false);
+      }
     }
   };
 

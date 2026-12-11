@@ -102,7 +102,7 @@ class AnalyzeResponse(BaseModel):
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)
-async def analyze_presentation(
+def analyze_presentation(
     file: UploadFile = File(..., description="Presentation recording (.mp4, .webm, or .wav)"),
     transcript: str = Form(default="", max_length=25_000, description="Optional speaker script/transcript"),
 ) -> AnalyzeResponse:

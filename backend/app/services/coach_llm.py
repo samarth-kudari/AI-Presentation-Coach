@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 HYDROGEN_MODEL = "hydrogen"
 # Live Gemini API endpoint identifier for Google Hydrogen if bare "hydrogen" returns 404
 HYDROGEN_ENDPOINT_ALIAS = "gemini-4-hydrogen"
+# Cache once bare "hydrogen" returns 404 so subsequent live calls skip the wasted round-trip
+_HYDROGEN_DIRECT_ALIAS_STATE = {"skip_short_alias": False}
+HYDROGEN_HTTP_TIMEOUT_MS = 22_000
 
 _FILLER_CLEANUP_PATTERN = re.compile(
     r"\b(?:um+|uh+[\s-]+huh|uh+|you\s+know|basically|like)\b[\s,]*",
@@ -34,8 +37,11 @@ _FILLER_CLEANUP_PATTERN = re.compile(
 
 
 def _create_hydrogen_client() -> genai.Client:
-    """Create an authenticated ``google-genai`` client from ``settings.GEMINI_API_KEY``."""
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    """Create an authenticated ``google-genai`` client with a 22s hard HTTP timeout."""
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=HYDROGEN_HTTP_TIMEOUT_MS),
+    )
 
 
 def _call_hydrogen(
@@ -43,22 +49,29 @@ def _call_hydrogen(
     config: types.GenerateContentConfig,
     client: genai.Client | None = None,
 ) -> Any:
-    """Call ``client.models.generate_content`` using ``model="hydrogen"``.
+    """Call ``client.models.generate_content`` using Google Hydrogen with fast timeout.
 
-    If the live Gemini API returns ``404 NOT_FOUND`` for the short alias
-    ``models/hydrogen``, transparently retry with ``gemini-4-hydrogen`` (the
-    versioned Google Hydrogen model ID on the same Gemini API endpoint).
+    Uses ``model="hydrogen"`` first (and caches ``gemini-4-hydrogen`` once a live 404
+    confirms the versioned endpoint name so future requests never pay a 404 round-trip).
     """
+    is_live_client = client is None
     genai_client = client or _create_hydrogen_client()
+    primary_model = (
+        HYDROGEN_ENDPOINT_ALIAS
+        if (is_live_client and _HYDROGEN_DIRECT_ALIAS_STATE["skip_short_alias"])
+        else HYDROGEN_MODEL
+    )
     try:
         return genai_client.models.generate_content(
-            model=HYDROGEN_MODEL,
+            model=primary_model,
             contents=contents,
             config=config,
         )
     except Exception as exc:
         err_msg = str(exc)
-        if "404" in err_msg and "models/hydrogen" in err_msg:
+        if primary_model == HYDROGEN_MODEL and "404" in err_msg and "hydrogen" in err_msg.lower():
+            if is_live_client:
+                _HYDROGEN_DIRECT_ALIAS_STATE["skip_short_alias"] = True
             logger.info("Retrying with live Google Hydrogen model ID '%s'.", HYDROGEN_ENDPOINT_ALIAS)
             return genai_client.models.generate_content(
                 model=HYDROGEN_ENDPOINT_ALIAS,
@@ -118,13 +131,15 @@ def _offline_enhance_script(
     # 2. Split into sentences and insert [PAUSE 1.5s] / [EMPHASIS] delivery cues
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()]
     if len(sentences) >= 2:
-        # Capitalize each sentence cleanly
         sentences = [s[0].upper() + s[1:] if len(s) > 1 else s.upper() for s in sentences]
         sentences[0] = f"[EMPHASIS] {sentences[0]}"
+        # Add natural transition pauses every ~4 sentences in longer presentations
+        for idx in range(3, len(sentences) - 1, 4):
+            sentences[idx] = f"[PAUSE 1.5s] {sentences[idx]}"
         last_idx = len(sentences) - 1
         sentences[last_idx] = f"[PAUSE 1.5s] {sentences[last_idx]}"
         enhanced = " ".join(sentences)
-        changes_made.append("Added [EMPHASIS] on opening hook and [PAUSE 1.5s] before key closing point")
+        changes_made.append("Added [EMPHASIS] on opening hook and [PAUSE 1.5s] cues at key transitions")
     else:
         capitalized = cleaned[0].upper() + cleaned[1:] if len(cleaned) > 1 else cleaned.upper()
         enhanced = f"[EMPHASIS] {capitalized} [PAUSE 1.5s]"
@@ -230,7 +245,9 @@ def enhance_presentation_script(
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                temperature=0.5,
+                temperature=0.4,
+                max_output_tokens=4096,
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
             client=client,
         )
@@ -303,7 +320,9 @@ def practice_chat_with_coach(
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 response_mime_type="application/json",
-                temperature=0.7,
+                temperature=0.6,
+                max_output_tokens=1024,
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
             client=client,
         )

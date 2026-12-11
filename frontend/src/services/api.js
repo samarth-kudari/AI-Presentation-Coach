@@ -142,44 +142,68 @@ export async function analyzeRecording(
   });
 }
 
+async function postJsonWithTimeout(url, body, timeoutMs = 35000, fallbackError = "Request failed") {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let detail = `${fallbackError} (HTTP ${response.status})`;
+      try {
+        const err = await response.json();
+        if (err?.detail) detail = typeof err.detail === "string" ? err.detail : detail;
+      } catch {
+        // Ignore non-JSON error bodies
+      }
+      throw new Error(detail);
+    }
+    return await response.json();
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("Request timed out waiting for the AI server. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
 /**
  * Call POST /api/enhance-script to polish the speaker's transcript using Google Hydrogen.
  */
 export async function enhanceScript({ transcript, fillerWords, pauseTimestamps }) {
-  const response = await fetch(`${API_BASE_URL}/api/enhance-script`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      transcript: transcript || "",
+  return postJsonWithTimeout(
+    `${API_BASE_URL}/api/enhance-script`,
+    {
+      transcript: (transcript || "").slice(0, 24000),
       filler_words: fillerWords ?? null,
-      pause_timestamps: pauseTimestamps || [],
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Script enhancement failed (HTTP ${response.status})`);
-  }
-  return response.json();
+      pause_timestamps: (pauseTimestamps || []).slice(0, 500),
+    },
+    35000,
+    "Script enhancement failed"
+  );
 }
 
 /**
  * Call POST /api/chat-practice to practice audience Q&A with Google Hydrogen.
  */
 export async function chatPractice({ transcript, chatHistory, userMessage }) {
-  const response = await fetch(`${API_BASE_URL}/api/chat-practice`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      transcript: transcript || "",
-      chat_history: chatHistory || [],
-      user_message: userMessage || "",
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Practice chat failed (HTTP ${response.status})`);
-  }
-  return response.json();
+  return postJsonWithTimeout(
+    `${API_BASE_URL}/api/chat-practice`,
+    {
+      transcript: (transcript || "").slice(0, 24000),
+      chat_history: (chatHistory || []).slice(-40),
+      user_message: (userMessage || "").slice(0, 4000),
+    },
+    35000,
+    "Practice chat failed"
+  );
 }
 
 /**
@@ -187,29 +211,17 @@ export async function chatPractice({ transcript, chatHistory, userMessage }) {
  * Improved Demonstration audio with 1.5s pauses and timed captions.
  */
 export async function generateDemo({ enhancedScript, voiceId }) {
-  const payload = { enhanced_script: enhancedScript };
+  const payload = { enhanced_script: (enhancedScript || "").slice(0, 24000) };
   if (voiceId) {
     payload.voice_id = voiceId;
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/generate-demo`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    let detail = `Demo generation failed (HTTP ${response.status})`;
-    try {
-      const err = await response.json();
-      if (err?.detail) detail = err.detail;
-    } catch {
-      // Ignore non-JSON error bodies
-    }
-    throw new Error(detail);
-  }
-
-  const data = await response.json();
+  const data = await postJsonWithTimeout(
+    `${API_BASE_URL}/api/generate-demo`,
+    payload,
+    45000,
+    "Demo generation failed"
+  );
   return {
     ...data,
     fullAudioUrl: `${API_BASE_URL}${data.audio_url}`,

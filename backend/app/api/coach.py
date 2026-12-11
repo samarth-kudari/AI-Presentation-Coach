@@ -90,7 +90,7 @@ class Step31ChatPracticeResponse(BaseModel):
 
 
 @practice_router.post("/enhance-script", response_model=Step31EnhanceResponse)
-async def api_enhance_script(payload: Step31EnhanceRequest) -> Step31EnhanceResponse:
+def api_enhance_script(payload: Step31EnhanceRequest) -> Step31EnhanceResponse:
     """Enhance a presentation transcript with [PAUSE 1.5s] and [EMPHASIS] markers."""
     result = enhance_script_step31(
         transcript=payload.transcript,
@@ -101,7 +101,7 @@ async def api_enhance_script(payload: Step31EnhanceRequest) -> Step31EnhanceResp
 
 
 @practice_router.post("/chat-practice", response_model=Step31ChatPracticeResponse)
-async def api_chat_practice(payload: Step31ChatPracticeRequest) -> Step31ChatPracticeResponse:
+def api_chat_practice(payload: Step31ChatPracticeRequest) -> Step31ChatPracticeResponse:
     """Practice answering realistic audience Q&A questions with Google Hydrogen."""
     result = practice_chat_with_coach(
         transcript=payload.transcript,
@@ -150,7 +150,7 @@ class GenerateDemoResponse(BaseModel):
 
 
 @practice_router.post("/generate-demo", response_model=GenerateDemoResponse)
-async def api_generate_demo(payload: GenerateDemoRequest) -> GenerateDemoResponse:
+def api_generate_demo(payload: GenerateDemoRequest) -> GenerateDemoResponse:
     """Synthesize an Improved Demonstration WAV with 1.5s pauses via ElevenLabs or pyttsx3."""
     try:
         result = generate_demo_voiceover(
@@ -240,7 +240,7 @@ class CoachChatResponse(BaseModel):
 
 
 @router.post("/enhance-script", response_model=EnhanceScriptResponse)
-async def enhance_presentation_script(payload: EnhanceScriptRequest) -> EnhanceScriptResponse:
+def enhance_presentation_script(payload: EnhanceScriptRequest) -> EnhanceScriptResponse:
     """Enhance a presentation script using Google Hydrogen (``hydrogen``)."""
     try:
         result = enhance_script(
@@ -261,7 +261,7 @@ async def enhance_presentation_script(payload: EnhanceScriptRequest) -> EnhanceS
 
 
 @router.post("/chat", response_model=CoachChatResponse)
-async def coach_chat(payload: CoachChatRequest) -> CoachChatResponse:
+def coach_chat(payload: CoachChatRequest) -> CoachChatResponse:
     """Ask the AI Presentation Coach chatbot a question using Google Hydrogen."""
     try:
         result = chat_with_coach(

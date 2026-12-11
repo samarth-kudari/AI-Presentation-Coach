@@ -57,7 +57,10 @@ def get_genai_client(env_path: Path | None = None) -> genai.Client:
             "GEMINI_API_KEY is not configured. Get a free key at https://aistudio.google.com/ "
             "and set GEMINI_API_KEY=<your_key> inside backend/.env."
         )
-    return genai.Client(api_key=active_settings.gemini_api_key)
+    return genai.Client(
+        api_key=active_settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=22_000),
+    )
 
 
 def _strip_markdown_fences(raw_text: str) -> str:
@@ -144,8 +147,10 @@ def enhance_script(
             contents="\n\n".join(prompt_parts),
             config=types.GenerateContentConfig(
                 system_instruction=SCRIPT_COACH_SYSTEM_PROMPT,
-                temperature=0.6,
+                temperature=0.5,
+                max_output_tokens=4096,
                 response_mime_type="application/json",
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
     except Exception as exc:
@@ -228,7 +233,9 @@ def chat_with_coach(
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=CHAT_COACH_SYSTEM_PROMPT,
-                temperature=0.7,
+                temperature=0.6,
+                max_output_tokens=1024,
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
     except Exception as exc:
