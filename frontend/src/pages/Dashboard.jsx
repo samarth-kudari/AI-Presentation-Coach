@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -16,6 +16,10 @@ import ScriptCoachTabs from "../components/ScriptCoachTabs.jsx";
 import VirtualAudienceCard from "../components/VirtualAudienceCard.jsx";
 import WaveformVisualizer from "../components/WaveformVisualizer.jsx";
 import { analyzeRecording, PREVIEW_ANALYSIS } from "../services/api.js";
+import {
+  extractHighResWaveformBars,
+  mergeWaveformWithPauses,
+} from "../utils/audioWaveform.js";
 
 /**
  * Main two-column Dashboard view matching our Warm Editorial Studio design.
@@ -46,6 +50,7 @@ export default function Dashboard({ user }) {
   const [isRecording, setIsRecording] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
+  const [localWaveform, setLocalWaveform] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
 
   // DOM & recorder refs (mutable references that do not trigger re-renders)
@@ -99,7 +104,13 @@ export default function Dashboard({ user }) {
     setMediaUrl(nextUrl);
     setIsVideo(treatAsVideo);
     setIsAnalyzing(true);
+    setLocalWaveform(null);
     setUploadProgress({ pct: 0, loadedMb: "0.0", totalMb: (fileOrBlob.size / (1024 * 1024)).toFixed(1) });
+
+    // Decode exact 180-bar high-res waveform locally in browser while backend analyzes
+    extractHighResWaveformBars(fileOrBlob).then((bars) => {
+      if (bars) setLocalWaveform(bars);
+    });
 
     try {
       const apiResult = await analyzeRecording(fileOrBlob, filename, "", (prog) => {
@@ -211,13 +222,19 @@ export default function Dashboard({ user }) {
     }
   };
 
-  // Check whether the playback cursor is currently inside a terracotta-red long pause (>1.2s)
-  const barStep = duration > 0 ? duration / Math.max(1, analysis.waveform_bars?.length || 60) : 0.25;
+  // Merge high-resolution browser-decoded bars with backend pause timestamps (fallback to backend 60 bars)
+  const displayedWaveformBars = useMemo(() => {
+    const merged = mergeWaveformWithPauses(localWaveform, analysis.pause_timestamps);
+    return merged || analysis.waveform_bars;
+  }, [localWaveform, analysis.pause_timestamps, analysis.waveform_bars]);
+
+  // Check whether the playback cursor is currently inside a coral-red long pause (>1.2s)
+  const barStep = duration > 0 ? duration / Math.max(1, displayedWaveformBars?.length || 60) : 0.25;
   const isAtLongPause =
     (analysis.pause_timestamps || []).some(
       ([pStart, pEnd]) => currentTime >= pStart && currentTime <= pEnd
     ) ||
-    (analysis.waveform_bars || []).some(
+    (displayedWaveformBars || []).some(
       (bar) => bar.is_long_pause && Math.abs((bar.timestamp ?? 0) - currentTime) <= barStep * 0.6
     );
 
@@ -401,7 +418,7 @@ export default function Dashboard({ user }) {
           />
 
           <WaveformVisualizer
-            bars={analysis.waveform_bars}
+            bars={displayedWaveformBars}
             pauseTimestamps={analysis.pause_timestamps}
             currentTime={currentTime}
             duration={duration}

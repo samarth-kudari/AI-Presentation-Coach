@@ -81,9 +81,9 @@ export default function WaveformVisualizer({
       <div className="rounded-xl bg-[#F1F5F9] px-3 py-2.5">
         <div
           ref={trackRef}
-          className={`relative flex h-24 w-full select-none items-end justify-between gap-[3px] ${
-            hasAudio ? "cursor-pointer" : "cursor-default"
-          }`}
+          className={`relative flex h-24 w-full select-none items-end justify-between ${
+            bars.length > 90 ? "gap-[1px]" : "gap-[3px]"
+          } ${hasAudio ? "cursor-pointer" : "cursor-default"}`}
           role="region"
           aria-label="Audio waveform visualizer"
           onMouseLeave={() => {
@@ -140,7 +140,9 @@ export default function WaveformVisualizer({
                 }
                 aria-label={`Jump to ${formatStamp(bar.timestamp ?? 0)}`}
                 style={{ height: `${heightPct}%` }}
-                className={`min-w-[2px] flex-1 origin-bottom rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                className={`flex-1 origin-bottom rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  bars.length > 90 ? "min-w-[1px]" : "min-w-[2px]"
+                } ${
                   !hasAudio
                     ? "cursor-default bg-[#94A3B8]/40"
                     : isPause

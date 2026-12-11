@@ -190,6 +190,15 @@ def detect_speech_frames(
 
         results.append((start_sec, end_sec, is_speech))
 
+    # 3-frame median filter removes isolated 20 ms mic clicks inside pauses and micro-drops inside speech
+    if len(results) >= 3:
+        flags = [r[2] for r in results]
+        smoothed = list(flags)
+        for idx in range(1, len(flags) - 1):
+            if flags[idx - 1] == flags[idx + 1] and flags[idx] != flags[idx - 1]:
+                smoothed[idx] = flags[idx - 1]
+        results = [(s, e, sm) for (s, e, _orig), sm in zip(results, smoothed)]
+
     return results
 
 
@@ -379,15 +388,7 @@ def build_waveform_bars(
         midpoint = (bar_start + bar_end) / 2.0
 
         is_pause = bar_overlaps_long_pause(bar_start, bar_end, long_pauses)
-        if is_pause:
-            # Show true quiet dip when pause fills >= 50% of the bar
-            max_overlap = max(
-                (min(bar_end, p_end) - max(bar_start, p_start) for p_start, p_end in long_pauses),
-                default=0.0,
-            )
-            amp = float(norm_low[idx]) if max_overlap >= 0.5 * bar_duration else float(norm_env[idx])
-        else:
-            amp = float(norm_env[idx])
+        amp = float(norm_low[idx]) if is_pause else float(norm_env[idx])
 
         bars.append(
             {
