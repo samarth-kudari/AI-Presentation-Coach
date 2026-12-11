@@ -402,6 +402,7 @@ export default function Dashboard({ user }) {
 
           <WaveformVisualizer
             bars={analysis.waveform_bars}
+            pauseTimestamps={analysis.pause_timestamps}
             currentTime={currentTime}
             duration={duration}
             onSeek={handleSeekToTimestamp}

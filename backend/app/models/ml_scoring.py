@@ -43,7 +43,10 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC, SVR
 from xgboost import XGBClassifier, XGBRegressor
 
-from app.pipelines.audio_pipeline import extract_audio_features
+from app.pipelines.audio_pipeline import (
+    bar_overlaps_long_pause,
+    extract_audio_features,
+)
 from app.pipelines.dataset_loader import standardize_audio_to_16k
 from app.pipelines.text_pipeline import (
     BERT_EMBEDDING_DIM,
@@ -671,9 +674,7 @@ def predict_presentation(
             for idx, bar in enumerate(audio_res["waveform_bars"]):
                 b_start = idx * bar_dur
                 b_end = (idx + 1) * bar_dur
-                bar["is_long_pause"] = any(
-                    (b_end > p_s) and (b_start < p_e) for p_s, p_e in word_pauses
-                )
+                bar["is_long_pause"] = bar_overlaps_long_pause(b_start, b_end, word_pauses)
     finally:
         if temp_wav is not None and temp_wav.exists():
             temp_wav.unlink(missing_ok=True)

@@ -166,8 +166,10 @@ def detect_speech_frames(
         ]
     )
     peak_rms = float(np.max(frame_energies)) if len(frame_energies) else 0.0
-    # Dynamic energy threshold: 12% of peak RMS, floored at a quiet noise floor (0.008)
+    p20_rms = float(np.percentile(frame_energies, 20)) if len(frame_energies) else 0.0
+    # Dynamic energy threshold & quiet floor gate so room hiss isn't mistaken for speech
     energy_threshold = max(0.008, peak_rms * 0.12)
+    quiet_gate = max(0.004, min(energy_threshold * 0.6, p20_rms * 1.15 + peak_rms * 0.02))
 
     results: list[tuple[float, float, bool]] = []
     for i in range(num_frames):
@@ -178,7 +180,9 @@ def detect_speech_frames(
         if vad is not None:
             chunk_bytes = pcm16[i * frame_len : (i + 1) * frame_len].tobytes()
             try:
-                is_speech = bool(vad.is_speech(chunk_bytes, sample_rate))
+                is_speech = bool(vad.is_speech(chunk_bytes, sample_rate)) and (
+                    frame_energies[i] >= quiet_gate
+                )
             except Exception:
                 is_speech = frame_energies[i] >= energy_threshold
         else:
@@ -288,13 +292,34 @@ def estimate_speaking_rate_wpm(
     return round((estimated_words / effective_sec) * 60.0, 2)
 
 
+def bar_overlaps_long_pause(
+    bar_start: float,
+    bar_end: float,
+    long_pauses: list[list[float]],
+) -> bool:
+    """Return True only when a >1.2s pause is centered in or substantially fills a bar."""
+    bar_dur = max(1e-6, bar_end - bar_start)
+    for p_start, p_end in long_pauses:
+        overlap = min(bar_end, p_end) - max(bar_start, p_start)
+        if overlap <= 0.0:
+            continue
+        p_mid = 0.5 * (p_start + p_end)
+        if (bar_start <= p_mid < bar_end) or (overlap >= min(0.45 * bar_dur, 0.9)):
+            return True
+    return False
+
+
 def build_waveform_bars(
     samples: np.ndarray,
     sample_rate: int,
     long_pauses: list[list[float]],
     num_bars: int = WAVEFORM_BAR_COUNT,
 ) -> list[dict[str, Any]]:
-    """Downsample audio into exactly ``60`` normalized bars for the frontend visualizer.
+    """Downsample audio into exactly ``60`` speech-envelope bars for the frontend visualizer.
+
+    Uses 50 ms sub-window speech-envelope energy normalized by the 96th percentile
+    (with noise-floor subtraction) so quiet pauses visibly dip, emphasized speech
+    peaks clearly, and a single mic pop never flattens the whole wave.
 
     Each bar dictionary matches the frontend contract:
     ``{"amplitude": float (0..1), "is_long_pause": bool, "timestamp": float}``.
@@ -306,14 +331,44 @@ def build_waveform_bars(
             for _ in range(num_bars)
         ]
 
-    # Split the audio evenly into `num_bars` segments (using array_split handles any length)
+    # Split the audio evenly into `num_bars` segments and compute 50 ms sub-window energy
     chunks = np.array_split(samples, num_bars)
-    raw_amplitudes = np.array(
-        [float(np.sqrt(np.mean(chunk ** 2))) if len(chunk) > 0 else 0.0 for chunk in chunks],
-        dtype=np.float32,
-    )
-    max_amp = float(np.max(raw_amplitudes))
-    norm_amplitudes = (raw_amplitudes / max_amp) if max_amp > 0.0 else raw_amplitudes
+    sub_len = max(1, int(round(0.05 * sample_rate)))
+
+    envelope_vals: list[float] = []
+    quiet_vals: list[float] = []
+    for chunk in chunks:
+        if len(chunk) == 0:
+            envelope_vals.append(0.0)
+            quiet_vals.append(0.0)
+            continue
+        usable = (len(chunk) // sub_len) * sub_len
+        if usable >= sub_len:
+            frames = chunk[:usable].reshape(-1, sub_len)
+            sub_rms = np.sqrt(np.mean(frames * frames, axis=1))
+            env = 0.60 * float(np.percentile(sub_rms, 85)) + 0.40 * float(np.mean(sub_rms))
+            q_low = float(np.percentile(sub_rms, 20))
+        else:
+            rms = float(np.sqrt(np.mean(chunk * chunk)))
+            env = rms
+            q_low = rms
+        envelope_vals.append(env)
+        quiet_vals.append(q_low)
+
+    raw_env = np.array(envelope_vals, dtype=np.float32)
+    raw_low = np.array(quiet_vals, dtype=np.float32)
+
+    # Subtract subtle ambient floor & normalize by 96th percentile so loud outliers don't crush bars
+    noise_floor = float(np.percentile(raw_env, 5)) * 0.70
+    adj_env = np.maximum(0.0, raw_env - noise_floor)
+    adj_low = np.maximum(0.0, raw_low - noise_floor)
+
+    ref_peak = float(np.percentile(adj_env, 96))
+    if ref_peak <= 1e-6:
+        ref_peak = float(np.max(adj_env))
+
+    norm_env = np.power(np.clip(adj_env / ref_peak, 0.0, 1.0), 0.85) if ref_peak > 0.0 else adj_env
+    norm_low = np.power(np.clip(adj_low / ref_peak, 0.0, 1.0), 0.85) if ref_peak > 0.0 else adj_low
 
     bar_duration = total_duration / float(num_bars)
     bars: list[dict[str, Any]] = []
@@ -323,15 +378,21 @@ def build_waveform_bars(
         bar_end = (idx + 1) * bar_duration
         midpoint = (bar_start + bar_end) / 2.0
 
-        # A bar is flagged as a long pause if its window overlaps any pause > 1.2 seconds
-        overlaps_pause = any(
-            (bar_end > p_start) and (bar_start < p_end)
-            for p_start, p_end in long_pauses
-        )
+        is_pause = bar_overlaps_long_pause(bar_start, bar_end, long_pauses)
+        if is_pause:
+            # Show true quiet dip when pause fills >= 50% of the bar
+            max_overlap = max(
+                (min(bar_end, p_end) - max(bar_start, p_start) for p_start, p_end in long_pauses),
+                default=0.0,
+            )
+            amp = float(norm_low[idx]) if max_overlap >= 0.5 * bar_duration else float(norm_env[idx])
+        else:
+            amp = float(norm_env[idx])
+
         bars.append(
             {
-                "amplitude": round(float(np.clip(norm_amplitudes[idx], 0.0, 1.0)), 4),
-                "is_long_pause": bool(overlaps_pause),
+                "amplitude": round(float(np.clip(amp, 0.0, 1.0)), 4),
+                "is_long_pause": bool(is_pause),
                 "timestamp": round(midpoint, 3),
             }
         )
