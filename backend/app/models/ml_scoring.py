@@ -230,6 +230,7 @@ def compute_clarity_pace_score(
     long_pause_count: int,
     filler_word_count: int,
     calibration: dict[str, float],
+    fluency_penalty: float = 0.0,
 ) -> float:
     """Calculate a 0-100 ``clarity_pace`` score using TED-LIUM calibration bounds."""
     wpm_mean = calibration["wpm_mean"]
@@ -253,8 +254,8 @@ def compute_clarity_pace_score(
         dist = (low - pause_ratio) if pause_ratio < low else (pause_ratio - high)
         pause_pts = max(0.0, 35.0 * (1.0 - dist / 0.45))
 
-    # 3. Gentle deductions for awkward >1.2s freezes and frequent filler words
-    penalty = min(20.0, long_pause_count * 4.0) + min(15.0, filler_word_count * 2.5)
+    # 3. Gentle deductions for awkward >1.2s freezes, frequent filler words, and JFLEG disfluencies
+    penalty = min(20.0, long_pause_count * 4.0) + min(15.0, filler_word_count * 2.5) + max(0.0, fluency_penalty)
     return round(float(np.clip(pace_pts + pause_pts - penalty, 0.0, 100.0)), 2)
 
 
@@ -562,6 +563,8 @@ def build_tailored_suggestion(
     grammar_error_count: int,
     calibration: dict[str, float],
     pause_breakdown: dict[str, Any] | None = None,
+    fluency_score: float | None = None,
+    jfleg_flagged: int = 0,
 ) -> str:
     """Create a detailed, multi-point coaching summary tailored to pace, 4 pause types, fillers & delivery."""
     tips: list[str] = []
@@ -653,9 +656,15 @@ def build_tailored_suggestion(
             f"Vocal Expressiveness ({scores['expressiveness']:.0f}/100): Lively tone and energy—contrast rising curiosity on questions with a firm downward cadence on takeaways."
         )
 
-    if grammar_error_count > 0:
+    total_slips = grammar_error_count + jfleg_flagged
+    if total_slips > 0:
+        fluency_note = f" (JFLEG fluency: {fluency_score:.0f}/100)" if fluency_score is not None else ""
         tips.append(
-            f"Script Polish: Review {grammar_error_count} phrasing/grammar slip(s) in the Script Glow-Up tab before your next rehearsal."
+            f"Script Polish: Review {total_slips} phrasing/grammar slip(s){fluency_note} in the Script Glow-Up tab before your next rehearsal."
+        )
+    elif fluency_score is not None and fluency_score < 60.0:
+        tips.append(
+            f"Script Polish: Spoken fluency scored {fluency_score:.0f}/100—tighten awkward transitions in Script Glow-Up for smoother phrasing."
         )
 
     return " ".join(tips)
@@ -730,6 +739,10 @@ def predict_presentation(
         }
     )
 
+    jfleg_flagged = int(text_res.get("jfleg_flagged_sentences", 0))
+    fluency_score = float(text_res["fluency_score"]) if text_res.get("jfleg_used") else None
+    jfleg_penalty = min(6.0, jfleg_flagged * 2.0) if text_res.get("jfleg_used") else 0.0
+
     clarity_pace = compute_clarity_pace_score(
         wpm=audio_res["wpm"],
         total_duration_sec=audio_res["total_duration_sec"],
@@ -737,6 +750,7 @@ def predict_presentation(
         long_pause_count=len(audio_res["long_pauses"]),
         filler_word_count=text_res["filler_word_count"],
         calibration=calibration,
+        fluency_penalty=jfleg_penalty,
     )
 
     if bundle is not None:
@@ -839,6 +853,8 @@ def predict_presentation(
         grammar_error_count=text_res["grammar_error_count"],
         calibration=calibration,
         pause_breakdown=pause_breakdown,
+        fluency_score=fluency_score,
+        jfleg_flagged=jfleg_flagged,
     )
     if video_res.get("has_video") and video_res.get("suggestion_tip"):
         suggestion = f"{suggestion} {video_res['suggestion_tip']}".strip()

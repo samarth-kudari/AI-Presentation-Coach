@@ -494,10 +494,13 @@ def extract_text_features(
         word_timestamps = asr_result.get("words", [])
         long_pauses = asr_result.get("long_pauses", [])
 
+    from app.models.jfleg_fluency import score_jfleg_fluency
+
     bert_vec = extract_bert_embedding(resolved_text)
     fasttext_vec = extract_fasttext_embedding(resolved_text, model_path=fasttext_model_path)
     filler_info = count_filler_words(resolved_text)
     grammar_errors = count_grammar_errors(resolved_text)
+    jfleg_res = score_jfleg_fluency(resolved_text)
 
     return {
         "transcript": resolved_text,
@@ -506,6 +509,9 @@ def extract_text_features(
         "filler_word_count": filler_info["filler_word_count"],
         "filler_breakdown": filler_info["breakdown"],
         "grammar_error_count": grammar_errors,
+        "fluency_score": jfleg_res["fluency_score"],
+        "jfleg_flagged_sentences": jfleg_res["flagged_sentences"],
+        "jfleg_used": jfleg_res["jfleg_used"],
         "bert_embedding": bert_vec,
         "fasttext_embedding": fasttext_vec,
         "words": word_timestamps,
