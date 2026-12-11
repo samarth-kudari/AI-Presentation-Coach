@@ -3,6 +3,7 @@
 .env*
 backend/.env
 backend/.env*
+backend/.auth_secret
 !.env.example
 !backend/.env.example
 

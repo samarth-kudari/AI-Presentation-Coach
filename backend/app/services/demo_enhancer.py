@@ -231,6 +231,23 @@ def _synthesize_offline_placeholder(segments: list[str], output_path: Path) -> t
     )
 
 
+_VOICE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
+MAX_SAVED_DEMOS = 50
+
+
+def _prune_old_demos(demos_dir: Path, keep_latest: int = MAX_SAVED_DEMOS) -> None:
+    """Keep disk usage bounded by removing oldest generated ``demo_*.wav`` files."""
+    if not demos_dir.exists():
+        return
+    wav_files = sorted(
+        demos_dir.glob("demo_*.wav"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for stale in wav_files[keep_latest:]:
+        stale.unlink(missing_ok=True)
+
+
 def generate_demo_voiceover(
     enhanced_script: str,
     output_path: str | Path | None = None,
@@ -241,12 +258,17 @@ def generate_demo_voiceover(
     Saves to ``backend/static/demos/`` by default and returns ``audio_url``,
     ``provider``, ``captions`` (timed segment captions), and duration summary.
     """
+    clean_voice_id = (voice_id or DEFAULT_ELEVENLABS_VOICE_ID).strip()
+    if not _VOICE_ID_PATTERN.match(clean_voice_id):
+        raise ValueError("Invalid ElevenLabs voice_id format.")
+
     segments = split_script_on_pauses(enhanced_script)
     if not segments:
         raise ValueError("Enhanced script contains no spoken text to synthesize.")
 
     if output_path is None:
         DEMOS_STATIC_DIR.mkdir(parents=True, exist_ok=True)
+        _prune_old_demos(DEMOS_STATIC_DIR)
         filename = f"demo_{uuid.uuid4().hex[:10]}.wav"
         dest_path = DEMOS_STATIC_DIR / filename
     else:
@@ -260,7 +282,7 @@ def generate_demo_voiceover(
     if settings.has_elevenlabs:
         try:
             _path, segment_durations = _synthesize_with_elevenlabs(
-                segments, dest_path, voice_id=voice_id
+                segments, dest_path, voice_id=clean_voice_id
             )
             provider = "elevenlabs"
         except Exception as exc:

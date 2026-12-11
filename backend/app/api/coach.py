@@ -6,6 +6,7 @@ orchestration to ``app.services.hydrogen_coach``.
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -26,6 +27,7 @@ from app.services.hydrogen_coach import (
     enhance_script,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/coach", tags=["coach"])
 practice_router = APIRouter(tags=["coach-practice"])
 
@@ -33,13 +35,14 @@ practice_router = APIRouter(tags=["coach-practice"])
 class Step31EnhanceRequest(BaseModel):
     """Request payload for ``POST /api/enhance-script``."""
 
-    transcript: str = Field(default="", description="Original speech transcript")
+    transcript: str = Field(default="", max_length=25_000, description="Original speech transcript")
     filler_words: dict[str, Any] | int | None = Field(
         default=None,
         description="Detected filler word summary or count",
     )
     pause_timestamps: list[list[float]] = Field(
         default_factory=list,
+        max_length=500,
         description="Long pause intervals [[start_sec, end_sec], ...]",
     )
 
@@ -57,19 +60,21 @@ class Step31ChatTurn(BaseModel):
     """Single message turn in AI Practice Coach history."""
 
     role: Literal["user", "assistant", "model", "coach"]
-    content: str
+    content: str = Field(..., max_length=4_000)
 
 
 class Step31ChatPracticeRequest(BaseModel):
     """Request payload for ``POST /api/chat-practice``."""
 
-    transcript: str = Field(default="", description="Speaker's presentation transcript")
+    transcript: str = Field(default="", max_length=25_000, description="Speaker's presentation transcript")
     chat_history: list[Step31ChatTurn] = Field(
         default_factory=list,
+        max_length=40,
         description="Prior Q&A practice turns",
     )
     user_message: str = Field(
         default="",
+        max_length=4_000,
         description="Speaker's answer or starter request",
     )
 
@@ -109,8 +114,17 @@ async def api_chat_practice(payload: Step31ChatPracticeRequest) -> Step31ChatPra
 class GenerateDemoRequest(BaseModel):
     """Request payload for ``POST /api/generate-demo``."""
 
-    enhanced_script: str = Field(..., min_length=1, description="Enhanced script with [PAUSE 1.5s] and [EMPHASIS] cues")
-    voice_id: str = Field(default=DEFAULT_ELEVENLABS_VOICE_ID, description="ElevenLabs voice ID")
+    enhanced_script: str = Field(
+        ...,
+        min_length=1,
+        max_length=25_000,
+        description="Enhanced script with [PAUSE 1.5s] and [EMPHASIS] cues",
+    )
+    voice_id: str = Field(
+        default=DEFAULT_ELEVENLABS_VOICE_ID,
+        pattern=r"^[A-Za-z0-9_-]{4,64}$",
+        description="ElevenLabs voice ID",
+    )
 
 
 class TimedCaption(BaseModel):
@@ -146,7 +160,8 @@ async def api_generate_demo(payload: GenerateDemoRequest) -> GenerateDemoRespons
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Demo generation failed: {exc}") from exc
+        logger.exception("Demo generation failed unexpectedly")
+        raise HTTPException(status_code=500, detail="Demo generation failed due to an internal error.") from exc
 
     return GenerateDemoResponse(
         audio_url=result["audio_url"],
@@ -162,9 +177,10 @@ async def api_generate_demo(payload: GenerateDemoRequest) -> GenerateDemoRespons
 class EnhanceScriptRequest(BaseModel):
     """Request payload for ``POST /api/coach/enhance-script``."""
 
-    script: str = Field(..., min_length=1, description="Original presentation script text")
+    script: str = Field(..., min_length=1, max_length=25_000, description="Original presentation script text")
     target_tone: str = Field(
         default="confident and engaging",
+        max_length=100,
         description="Desired delivery tone (e.g. 'persuasive', 'academic', 'confident')",
     )
     target_duration_minutes: float | None = Field(
@@ -197,15 +213,16 @@ class ChatMessage(BaseModel):
     """Single message in conversation history."""
 
     role: Literal["user", "assistant", "model"]
-    content: str = Field(..., min_length=1)
+    content: str = Field(..., min_length=1, max_length=4_000)
 
 
 class CoachChatRequest(BaseModel):
     """Request payload for ``POST /api/coach/chat``."""
 
-    message: str = Field(..., min_length=1, description="Speaker's question for the coach")
+    message: str = Field(..., min_length=1, max_length=4_000, description="Speaker's question for the coach")
     history: list[ChatMessage] = Field(
         default_factory=list,
+        max_length=40,
         description="Optional prior chat turns",
     )
     analysis_context: dict[str, Any] | None = Field(

@@ -306,8 +306,12 @@ def _get_bert_components() -> tuple[Any, Any] | tuple[None, None]:
         return None, None
 
     try:
-        tokenizer = AutoTokenizer.from_pretrained(BERT_MODEL_NAME)
-        model = AutoModel.from_pretrained(BERT_MODEL_NAME)
+        try:
+            tokenizer = AutoTokenizer.from_pretrained(BERT_MODEL_NAME, local_files_only=True)
+            model = AutoModel.from_pretrained(BERT_MODEL_NAME, local_files_only=True)
+        except Exception:
+            tokenizer = AutoTokenizer.from_pretrained(BERT_MODEL_NAME)
+            model = AutoModel.from_pretrained(BERT_MODEL_NAME)
         model.eval()
         _BERT_CACHE["tokenizer"] = tokenizer
         _BERT_CACHE["model"] = model

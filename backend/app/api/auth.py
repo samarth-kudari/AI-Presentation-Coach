@@ -19,16 +19,16 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 class RegisterRequest(BaseModel):
     """Payload for ``POST /api/auth/register``."""
 
-    full_name: str = Field(..., min_length=2)
-    email: str = Field(..., min_length=5)
-    password: str = Field(..., min_length=6)
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=254)
+    password: str = Field(..., min_length=6, max_length=128)
 
 
 class LoginRequest(BaseModel):
     """Payload for ``POST /api/auth/login``."""
 
-    email: str
-    password: str
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):

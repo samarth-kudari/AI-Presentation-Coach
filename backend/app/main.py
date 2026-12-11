@@ -6,7 +6,7 @@ Start the development server from ``backend/`` with:
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -22,15 +22,28 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Allow local Vite (localhost:5173), configured CORS_ORIGINS, and standard free static hosts
+# Allow local Vite (localhost:5173), configured CORS_ORIGINS, and deployed frontend hosts.
+# Auth uses explicit Authorization: Bearer tokens rather than cookies, so allow_credentials=False
+# avoids credentialed cross-origin exposure on shared hosting domains.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
     allow_origin_regex=r"^https://.*\.(vercel\.app|netlify\.app|pages\.dev|hf\.space|onrender\.com)$",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Attach baseline defensive HTTP security headers on all responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
+    return response
 
 # Mount API routers under /api (exposes /api/auth/*, /api/analyze, /api/enhance-script, /api/chat-practice, /api/generate-demo, /api/coach/*)
 app.include_router(auth_router, prefix="/api")

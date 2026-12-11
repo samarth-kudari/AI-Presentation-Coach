@@ -7,7 +7,7 @@ and returns structured JSON for the React frontend.
 
 from __future__ import annotations
 
-import shutil
+import logging
 import tempfile
 from pathlib import Path
 from typing import Literal
@@ -17,9 +17,12 @@ from pydantic import BaseModel, Field
 
 from app.models.ml_scoring import predict_presentation
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["analysis"])
 
 ALLOWED_MEDIA_EXTENSIONS = {".mp4", ".webm", ".wav"}
+MAX_UPLOAD_BYTES = 250 * 1024 * 1024  # 250 MB safety cap against disk exhaustion DoS
+UPLOAD_CHUNK_BYTES = 1024 * 1024
 
 
 class ScoresResponse(BaseModel):
@@ -101,10 +104,10 @@ class AnalyzeResponse(BaseModel):
 @router.post("/analyze", response_model=AnalyzeResponse)
 async def analyze_presentation(
     file: UploadFile = File(..., description="Presentation recording (.mp4, .webm, or .wav)"),
-    transcript: str = Form(default="", description="Optional speaker script/transcript"),
+    transcript: str = Form(default="", max_length=25_000, description="Optional speaker script/transcript"),
 ) -> AnalyzeResponse:
     """Analyze an uploaded ``.mp4``, ``.webm``, or ``.wav`` presentation clip."""
-    filename = file.filename or "recording.wav"
+    filename = Path(file.filename or "recording.wav").name
     suffix = Path(filename).suffix.lower()
 
     if suffix not in ALLOWED_MEDIA_EXTENSIONS:
@@ -116,13 +119,24 @@ async def analyze_presentation(
             ),
         )
 
-    # Save uploaded stream into a self-cleaning temp folder so disk stays tidy
+    # Save uploaded stream in bounded chunks into a self-cleaning temp folder
     with tempfile.TemporaryDirectory() as tmp_dir:
         temp_media_path = Path(tmp_dir) / f"upload{suffix}"
+        total_bytes = 0
         with temp_media_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while True:
+                chunk = file.file.read(UPLOAD_CHUNK_BYTES)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > MAX_UPLOAD_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Uploaded file exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
+                    )
+                buffer.write(chunk)
 
-        if temp_media_path.stat().st_size == 0:
+        if total_bytes == 0:
             raise HTTPException(status_code=400, detail="Uploaded media file is empty.")
 
         try:
@@ -134,7 +148,11 @@ async def analyze_presentation(
             # Raised when .mp4/.webm decoding requires ffmpeg/librosa that isn't installed
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Analysis failed: {exc}") from exc
+            logger.exception("Presentation analysis failed unexpectedly")
+            raise HTTPException(
+                status_code=500,
+                detail="Analysis failed due to an internal processing error.",
+            ) from exc
 
     return AnalyzeResponse(
         scores=ScoresResponse(**result["scores"]),

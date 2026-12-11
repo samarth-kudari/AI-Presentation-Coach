@@ -115,10 +115,14 @@ def verify_access_token(
     expected_sig = hmac.new(key, f"{header_b64}.{payload_b64}".encode("ascii"), hashlib.sha256).digest()
 
     try:
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
         provided_sig = _b64url_decode(sig_b64)
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
     except Exception as exc:
         raise InvalidCredentialsError("Malformed authentication token.") from exc
+
+    if header.get("alg") != "HS256" or header.get("typ") != "JWT":
+        raise InvalidCredentialsError("Unsupported authentication token header.")
 
     if not hmac.compare_digest(expected_sig, provided_sig):
         raise InvalidCredentialsError("Invalid token signature.")
@@ -126,12 +130,17 @@ def verify_access_token(
     if int(payload.get("exp", 0)) < int(time.time()):
         raise InvalidCredentialsError("Session expired. Please log in again.")
 
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise InvalidCredentialsError("Invalid token subject.") from exc
+
     target_db = _init_db(db_path)
     with sqlite3.connect(target_db) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
             "SELECT id, full_name, email FROM users WHERE id = ?",
-            (int(payload["sub"]),),
+            (user_id,),
         ).fetchone()
 
     if row is None:
@@ -155,6 +164,8 @@ def register_user(
         raise ValueError("Please enter a valid email address.")
     if len(password or "") < 6:
         raise ValueError("Password must be at least 6 characters long.")
+    if len(password or "") > 128:
+        raise ValueError("Password must not exceed 128 characters.")
 
     target_db = _init_db(db_path)
     salt_hex = secrets.token_hex(16)

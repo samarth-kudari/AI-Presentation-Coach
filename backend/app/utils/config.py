@@ -12,6 +12,7 @@ Check key status from ``backend/`` with:
 from __future__ import annotations
 
 import os
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_ENV_PATH = BACKEND_DIR / ".env"
+DEFAULT_AUTH_SECRET_FILE = BACKEND_DIR / ".auth_secret"
 
 # Known template/placeholder values that must be treated as "not configured"
 _PLACEHOLDER_PREFIXES = ("your_", "<your", "replace_", "example", "changeme")
@@ -55,6 +57,24 @@ def mask_key(secret: str) -> str:
     return f"{secret[:4]}****{secret[-3:]}"
 
 
+def _resolve_auth_secret(secret_file: Path = DEFAULT_AUTH_SECRET_FILE) -> str:
+    """Use ``AUTH_SECRET_KEY`` when set, else load/generate a persistent local secret."""
+    configured = _clean_secret(os.environ.get("AUTH_SECRET_KEY"))
+    if configured:
+        return configured
+    try:
+        if secret_file.exists():
+            stored = secret_file.read_text(encoding="utf-8").strip()
+            if len(stored) >= 32:
+                return stored
+        generated = secrets.token_urlsafe(48)
+        secret_file.write_text(generated, encoding="utf-8")
+        return generated
+    except OSError:
+        # Read-only filesystem fallback: generate a strong per-process secret
+        return secrets.token_urlsafe(48)
+
+
 @dataclass(frozen=True)
 class Settings:
     """Immutable application settings loaded from ``backend/.env`` and process env."""
@@ -63,7 +83,7 @@ class Settings:
     assemblyai_api_key: str = ""
     groq_api_key: str = ""
     elevenlabs_api_key: str = ""
-    auth_secret_key: str = "dev-local-presentation-coach-secret-change-in-prod"
+    auth_secret_key: str = ""
     cors_origins: tuple[str, ...] = (
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -125,8 +145,7 @@ class Settings:
             assemblyai_api_key=_clean_secret(os.environ.get("ASSEMBLYAI_API_KEY")),
             groq_api_key=_clean_secret(os.environ.get("GROQ_API_KEY")),
             elevenlabs_api_key=_clean_secret(os.environ.get("ELEVENLABS_API_KEY")),
-            auth_secret_key=_clean_secret(os.environ.get("AUTH_SECRET_KEY"))
-            or "dev-local-presentation-coach-secret-change-in-prod",
+            auth_secret_key=_resolve_auth_secret(),
             cors_origins=parsed_cors,
         )
 
