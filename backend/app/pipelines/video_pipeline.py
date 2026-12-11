@@ -239,21 +239,78 @@ def _analyze_frame_with_opencv(
     return eye_contact, posture
 
 
+def build_visual_tips_list(
+    eye_contact_pct: float,
+    posture_score: float,
+    gesture_activity: float,
+) -> list[str]:
+    """Return detailed, multi-pillar body-capture coaching tips for Eye Contact, Posture, and Gestures."""
+    tips: list[str] = []
+
+    if eye_contact_pct < 55.0:
+        tips.append(
+            f"Eye Contact ({eye_contact_pct:.0f}%): Your gaze moved away from the lens frequently. "
+            "Anchor your eyes directly on the camera during key claims and transitions, and glance at notes only briefly."
+        )
+    elif eye_contact_pct < 80.0:
+        tips.append(
+            f"Eye Contact ({eye_contact_pct:.0f}%): Solid camera focus overall. Hold steady eye contact "
+            "for 2–3 seconds when delivering opening hooks and closing takeaways to deepen audience trust."
+        )
+    else:
+        tips.append(
+            f"Eye Contact ({eye_contact_pct:.0f}%): Strong, consistent lens connection—keep projecting "
+            "warmth as if addressing attentive front-row listeners."
+        )
+
+    if posture_score < 65.0:
+        tips.append(
+            f"Posture & Framing ({posture_score:.0f}/100): Keep your shoulders level, chin parallel to the floor, "
+            "and your upper torso centered in the frame so your stance feels grounded and assured."
+        )
+    elif posture_score < 85.0:
+        tips.append(
+            f"Posture & Framing ({posture_score:.0f}/100): Balanced upright alignment. Relax your shoulders "
+            "between sections and avoid leaning awkwardly toward or away from the screen."
+        )
+    else:
+        tips.append(
+            f"Posture & Framing ({posture_score:.0f}/100): Confident, centered framing with steady shoulder posture."
+        )
+
+    if gesture_activity < 30.0:
+        tips.append(
+            f"Hand Gestures ({gesture_activity:.0f}/100): Upper-body movement was quite still. Bring open hands "
+            "into the chest-to-waist 'power zone' to enumerate points (1, 2, 3) and reinforce key contrasts."
+        )
+    elif gesture_activity <= 82.0:
+        tips.append(
+            f"Hand Gestures ({gesture_activity:.0f}/100): Natural, purposeful movement. Pair open-palm gestures "
+            "with your vocal emphasis words for stronger stage energy."
+        )
+    else:
+        tips.append(
+            f"Hand Gestures ({gesture_activity:.0f}/100): Very energetic hand movement—slow transitions slightly "
+            "and hold brief 1-second stillness when landing your main conclusion."
+        )
+
+    if eye_contact_pct < 45.0 or posture_score < 65.0:
+        tips.append(
+            "Camera Setup Tip: Raise the camera closer to eye level with even front lighting so your face "
+            "and expressions are captured clearly."
+        )
+
+    return tips
+
+
 def build_visual_suggestion(
     eye_contact_pct: float,
     posture_score: float,
     gesture_activity: float,
 ) -> str:
-    """Return one specific, actionable body-language coaching tip from visual scores."""
-    if eye_contact_pct < 60.0:
-        return "Maintain steadier eye contact with the camera during your opening."
-    if posture_score < 65.0:
-        return "Keep your shoulders level and maintain upright posture in front of the camera."
-    if gesture_activity < 30.0:
-        return "Add natural open-hand gestures to emphasize your key points."
-    if gesture_activity > 88.0:
-        return "Keep hand movements deliberate and steady so they reinforce your message."
-    return "Strong camera presence with steady eye contact and upright posture."
+    """Return a cohesive body-language coaching summary combining visual pillars."""
+    tips = build_visual_tips_list(eye_contact_pct, posture_score, gesture_activity)
+    return " ".join(tips[:3])
 
 
 def analyze_video_file(
@@ -276,6 +333,7 @@ def analyze_video_file(
         "frames_analyzed": 0,
         "backend": "skipped",
         "suggestion_tip": "",
+        "visual_tips": [],
     }
 
     if not path.exists() or is_audio_only_file(path):
@@ -384,7 +442,8 @@ def analyze_video_file(
     eye_contact_pct = round(float(np.mean(eye_hits) * 100.0), 2)
     posture_score = round(float(np.mean(posture_scores)), 2) if posture_scores else 70.0
     gesture_activity = round(float(np.mean(gesture_signals)), 2) if gesture_signals else 35.0
-    tip = build_visual_suggestion(eye_contact_pct, posture_score, gesture_activity)
+    visual_tips = build_visual_tips_list(eye_contact_pct, posture_score, gesture_activity)
+    tip = " ".join(visual_tips[:2])
 
     return {
         "has_video": True,
@@ -394,6 +453,7 @@ def analyze_video_file(
         "frames_analyzed": len(eye_hits),
         "backend": backend_name,
         "suggestion_tip": tip,
+        "visual_tips": visual_tips,
     }
 
 

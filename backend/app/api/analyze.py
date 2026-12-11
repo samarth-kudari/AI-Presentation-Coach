@@ -45,6 +45,19 @@ class FillerWordsSummary(BaseModel):
     breakdown: dict[str, int]
 
 
+class VisualMetricsResponse(BaseModel):
+    """Body-capture metrics and posture/eye-contact/gesture tips from OpenCV / MediaPipe."""
+
+    has_video: bool = False
+    eye_contact_pct: float | None = None
+    posture_score: float | None = None
+    gesture_activity: float | None = None
+    frames_analyzed: int = 0
+    backend: str = "skipped"
+    suggestion_tip: str = ""
+    visual_tips: list[str] = Field(default_factory=list)
+
+
 class AnalyzeResponse(BaseModel):
     """Exact JSON payload returned by ``POST /api/analyze``."""
 
@@ -58,6 +71,7 @@ class AnalyzeResponse(BaseModel):
     wpm: float
     filler_words: FillerWordsSummary
     pause_timestamps: list[list[float]]
+    visual_metrics: VisualMetricsResponse | None = None
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)
@@ -107,4 +121,9 @@ async def analyze_presentation(
         wpm=result["wpm"],
         filler_words=FillerWordsSummary(**result["filler_words"]),
         pause_timestamps=result["pause_timestamps"],
+        visual_metrics=(
+            VisualMetricsResponse(**result["visual_metrics"])
+            if result.get("visual_metrics")
+            else None
+        ),
     )

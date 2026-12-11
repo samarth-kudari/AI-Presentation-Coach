@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
+  Camera,
+  CheckCircle2,
   Eye,
   Lightbulb,
   MessageSquareWarning,
@@ -417,16 +419,141 @@ export default function Dashboard({ user }) {
         </div>
       </div>
 
-      {/* Bottom Full-Width Director's Insight Suggestion Card */}
-      <div className="animate-studio-pop flex items-start gap-3 rounded-2xl border border-[#BFDBFE] border-l-4 border-l-[#EF4444] bg-[#EFF6FF] px-5 py-4 text-sm leading-relaxed text-[#0F172A] shadow-card sm:text-base">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EF4444]/12 text-[#EF4444]">
-          <Lightbulb className="h-4 w-4 animate-studio-float" />
-        </span>
-        <div>
-          <span className="font-bold text-[#EF4444]">Coach Tip: </span>
-          <span>{analysis.suggestion}</span>
-        </div>
-      </div>
+      {/* Detailed Coaching Breakdown: Delivery Coach Tip + Body Capture Tips */}
+      {(() => {
+        const rawSuggestion = analysis.suggestion || "";
+        // Split structured coaching clauses like "Pacing (...): ... Pause Control: ..."
+        const coachPoints = rawSuggestion
+          .split(
+            /(?=(?:Pacing\s*\([^)]*\)|Pause Control|Filler Cleanup|Vocal Expressiveness\s*\([^)]*\)|Script Polish|Eye Contact\s*\([^)]*\)|Posture & Framing\s*\([^)]*\)|Hand Gestures\s*\([^)]*\)|Camera Setup Tip)\s*:)/g
+          )
+          .map((item) => item.trim())
+          .filter(Boolean);
+
+        const defaultBodyTips = [
+          "Eye Contact: Keep your gaze locked near the camera lens for 70%+ of your talk rather than reading slides.",
+          "Posture & Framing: Keep shoulders level, chin parallel to the floor, and center your upper torso in the frame.",
+          "Hand Gestures: Use deliberate open-palm gestures inside the chest-to-waist zone to emphasize key points.",
+        ];
+        const bodyTips =
+          visualMetrics?.has_video && visualMetrics?.visual_tips?.length
+            ? visualMetrics.visual_tips
+            : visualMetrics?.has_video && visualMetrics?.suggestion_tip
+              ? [visualMetrics.suggestion_tip]
+              : defaultBodyTips;
+
+        return (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-7">
+            {/* Left Card: Detailed Delivery Coach Tip */}
+            <div className="animate-studio-pop rounded-2xl border border-[#BFDBFE] border-l-4 border-l-[#EF4444] bg-[#EFF6FF] p-5 shadow-card lg:col-span-6">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EF4444]/12 text-[#EF4444]">
+                    <Lightbulb className="h-4 w-4 animate-studio-float" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-sm font-extrabold text-[#EF4444] sm:text-base">
+                      Coach Tip &amp; Delivery Breakdown
+                    </h3>
+                    <p className="text-[11px] text-[#475569]">
+                      Actionable voice, pacing &amp; fluency guidance
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <ul className="space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
+                {coachPoints.map((point, idx) => {
+                  const colonIdx = point.indexOf(":");
+                  const hasHeading = colonIdx > 0 && colonIdx < 36;
+                  return (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 rounded-xl border border-[#DBEAFE] bg-white/85 px-3.5 py-2.5"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                      <span>
+                        {hasHeading ? (
+                          <>
+                            <strong className="font-bold text-[#1E293B]">
+                              {point.slice(0, colonIdx + 1)}
+                            </strong>
+                            {point.slice(colonIdx + 1)}
+                          </>
+                        ) : (
+                          point
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Right Card: Body Capture Metrics & Stage Presence Tips */}
+            <div className="animate-studio-pop rounded-2xl border border-[#E2E8F0] border-l-4 border-l-[#2563EB] bg-white p-5 shadow-card lg:col-span-6">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563EB]/12 text-[#2563EB]">
+                    <Camera className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-sm font-extrabold text-[#0F172A] sm:text-base">
+                      Body Capture &amp; Stage Presence
+                    </h3>
+                    <p className="text-[11px] text-[#475569]">
+                      {visualMetrics?.has_video
+                        ? `Analyzed ${visualMetrics.frames_analyzed || 0} frames (${visualMetrics.backend || "opencv"})`
+                        : "Upload .mp4 or .webm for live eye contact, posture & gesture tips"}
+                    </p>
+                  </div>
+                </div>
+
+                {visualMetrics?.has_video && (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-bold tabular-nums">
+                    <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[#1D4ED8]">
+                      Eye {Math.round(visualMetrics.eye_contact_pct ?? 0)}%
+                    </span>
+                    <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[#1D4ED8]">
+                      Posture {Math.round(visualMetrics.posture_score ?? 0)}
+                    </span>
+                    <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[#DC2626]">
+                      Gestures {Math.round(visualMetrics.gesture_activity ?? 0)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <ul className="space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
+                {bodyTips.map((tip, idx) => {
+                  const colonIdx = tip.indexOf(":");
+                  const hasHeading = colonIdx > 0 && colonIdx < 36;
+                  return (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5"
+                    >
+                      <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
+                      <span>
+                        {hasHeading ? (
+                          <>
+                            <strong className="font-bold text-[#1E293B]">
+                              {tip.slice(0, colonIdx + 1)}
+                            </strong>
+                            {tip.slice(colonIdx + 1)}
+                          </>
+                        ) : (
+                          tip
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Step 3.1 & 3.3: Script Enhancement, AI Practice Coach & Before/After Report Tabs */}
       <ScriptCoachTabs

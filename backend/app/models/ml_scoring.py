@@ -557,44 +557,67 @@ def build_tailored_suggestion(
     grammar_error_count: int,
     calibration: dict[str, float],
 ) -> str:
-    """Create a concise, actionable coaching tip tailored to the speaker's actual metrics."""
+    """Create a detailed, actionable multi-point coaching summary tailored to the speaker's metrics."""
     tips: list[str] = []
     target_wpm = calibration["wpm_mean"]
     wpm_std = calibration["wpm_std"]
 
+    # 1. Speaking Pace & Rhythm
     if wpm > 0.0:
         if wpm < target_wpm - wpm_std:
             tips.append(
-                f"Pick up your pace slightly (currently {wpm:.0f} WPM vs ~{target_wpm:.0f} WPM TED benchmark)."
+                f"Pacing ({wpm:.0f} WPM): Your delivery is slower than the ~{target_wpm:.0f} WPM conversational target. "
+                "Tighten gaps between clauses and lift your vocal energy slightly so listeners stay engaged."
             )
         elif wpm > target_wpm + wpm_std:
             tips.append(
-                f"Slow down slightly for clarity (currently {wpm:.0f} WPM vs ~{target_wpm:.0f} WPM benchmark)."
+                f"Pacing ({wpm:.0f} WPM): You are rushing past the ~{target_wpm:.0f} WPM benchmark. "
+                "Insert crisp 0.5s breaths after key data points so complex ideas have room to land."
+            )
+        else:
+            tips.append(
+                f"Pacing ({wpm:.0f} WPM): Well-balanced speaking speed near the ~{target_wpm:.0f} WPM sweet spot—use intentional micro-slowdowns before punchlines for extra impact."
             )
 
+    # 2. Long Pauses (>1.2s)
     if long_pauses:
+        preview_times = ", ".join(f"{p[0]:.1f}s" for p in long_pauses[:3])
         tips.append(
-            f"Reduce awkward silences: {len(long_pauses)} pause(s) exceeded 1.2s (first at {long_pauses[0][0]:.1f}s)."
+            f"Pause Control: Detected {len(long_pauses)} awkward silence(s) longer than 1.2s (around {preview_times}). "
+            "Bridge slide transitions with a short transition phrase instead of losing momentum."
+        )
+    else:
+        tips.append(
+            "Pause Control: Smooth flow with zero awkward silences over 1.2s—keep pairing brief 0.5–0.8s beats with your strongest arguments."
         )
 
+    # 3. Filler Words
     if filler_word_count > 0:
         tips.append(
-            f"Trim filler words ({filler_word_count} detected, such as 'um', 'uh', or 'like') by pausing briefly instead."
+            f"Filler Cleanup: Caught {filler_word_count} filler word(s) such as 'um', 'uh', or 'like'. "
+            "Replace each hesitation with a silent breath—audience trust rises immediately when fillers drop."
+        )
+    else:
+        tips.append(
+            "Filler Cleanup: Clean phrasing with zero detected filler words ('um', 'uh', 'like'), keeping your authority sharp."
+        )
+
+    # 4. Vocal Expressiveness & Grammar
+    if scores["expressiveness"] < 65.0:
+        tips.append(
+            f"Vocal Expressiveness ({scores['expressiveness']:.0f}/100): Vary your pitch inflection and stress key verbs/numbers to avoid sounding flat—try Tab 1 (Script Glow-Up) for [EMPHASIS] cues."
+        )
+    else:
+        tips.append(
+            f"Vocal Expressiveness ({scores['expressiveness']:.0f}/100): Lively tone and energy—contrast rising curiosity on questions with a firm downward cadence on takeaways."
         )
 
     if grammar_error_count > 0:
-        tips.append(f"Review {grammar_error_count} phrasing/grammar slip(s) in your script.")
-
-    if scores["expressiveness"] < 60.0:
-        tips.append("Vary your vocal pitch and volume on key takeaways to boost vocal expressiveness.")
-
-    if not tips:
-        return (
-            f"Strong delivery! Your pacing ({wpm:.0f} WPM) and vocal expressiveness kept engagement high—"
-            "maintain this confident cadence."
+        tips.append(
+            f"Script Polish: Review {grammar_error_count} phrasing/grammar slip(s) in the Script Glow-Up tab before your next rehearsal."
         )
 
-    return " ".join(tips[:3])
+    return " ".join(tips)
 
 
 def predict_presentation(
